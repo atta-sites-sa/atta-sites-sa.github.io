@@ -14,11 +14,14 @@ small{color:#5b6b7f}
 var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec";
 var BASE="https://atta-sites-sa.github.io/";
 var K=(new URLSearchParams(location.search).get("k")||"").replace(/[^A-Za-z0-9]/g,"");
-var DATA=[],FRESH={};
+var DATA=[],FRESH={},S=(function(){try{return localStorage.getItem('as')||''}catch(e){return ''}})();
+function setS(v){S=v;try{if(v)localStorage.setItem('as',v);else localStorage.removeItem('as')}catch(e){}}
 function el(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function call(fn,args,ok,bad){fetch(EXEC+'?api='+fn+'&k='+encodeURIComponent(K)+'&a='+encodeURIComponent(JSON.stringify(args||[])),{credentials:'omit'}).then(function(r){return r.json()}).then(function(j){if(j.err)bad(j.err);else ok(j.r)}).catch(function(){bad('مفيش اتصال، جرب تاني')})}
-function load(){call('adm_list',[],function(r){DATA=r;draw()},function(m){el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function call(fn,args,ok,bad){fetch(EXEC+'?api='+fn+'&k='+encodeURIComponent(K)+'&s='+encodeURIComponent(S)+'&a='+encodeURIComponent(JSON.stringify(args||[])),{credentials:'omit'}).then(function(r){return r.json()}).then(function(j){if(j.err)bad(j.err);else ok(j.r)}).catch(function(){bad('مفيش اتصال، جرب تاني')})}
+function load(){call('adm_list',[],function(r){DATA=r;draw()},function(m){if(m=='LOGIN'){loginScreen('')}else el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function loginScreen(msg){setS('');el('app').innerHTML='<div class="card"><b>اكتب الباسورد</b><div style="height:8px"></div><input id="pw" type="password" autocomplete="current-password" placeholder="الباسورد"><div style="height:10px"></div><button class="btn pri" id="pgo" onclick="doLogin()">دخول</button><div id="pm">'+(msg?'<div class="msg er">'+esc(msg)+'</div>':'')+'</div></div>';var i=el('pw');i.focus();i.onkeydown=function(e){if(e.key=='Enter')doLogin()}}
+function doLogin(){var v=el('pw').value;if(!v)return;el('pgo').disabled=true;el('pm').innerHTML='جاري التحقق...';call('adm_login',[v],function(r){setS(r.s);load()},function(m){loginScreen(m)})}
 function link(t){return BASE+'?t='+t}
 function when(ms){if(!ms)return '';var d=new Date(ms);return d.toLocaleString('ar-EG')}
 function ago(ms){var m=Math.floor((Date.now()-ms)/60000);if(m<1)return 'دلوقتي';if(m<60)return 'من '+m+' دقيقة';var h=Math.floor(m/60);if(h<24)return 'من '+h+' ساعة';return 'من '+Math.floor(h/24)+' يوم'}
@@ -37,6 +40,7 @@ function draw(){var h='<div class="msg ok" style="background:#fff;color:#12263f;
   h+='<button class="btn" onclick="act('+i+',\'adm_new\')">'+(t?'رابط جديد وكود جديد':'اعمل رابط وكود')+'</button>';
   if(t)h+='<button class="btn" onclick="act('+i+',\'adm_reset\')">إعادة ربط (كود جديد على نفس الرابط)</button><button class="btn red" onclick="act('+i+',\'adm_retire\')">إلغاء الرابط</button>';
   h+='</div><div id="m'+i+'"></div></div>'});
+ h+='<button class="btn" onclick="setS(\'\');loginScreen(\'\')">خروج</button>';
  el('app').innerHTML=h}
 function act(i,fn){var x=DATA[i],q={adm_new:'هيتعمل رابط جديد وأي رابط قديم لـ '+x.sup+' هيتوقف. تكمل؟',adm_reset:'هيتفك ربط الجهاز ويتعمل كود جديد لـ '+x.sup+' (الرابط نفسه). تكمل؟',adm_retire:'الرابط بتاع '+x.sup+' هيتلغي ومش هيفتح. تكمل؟'}[fn];
  if(!confirm(q))return;el('m'+i).innerHTML='جاري التنفيذ...';
@@ -45,5 +49,5 @@ function cp(i){var x=DATA[i],f=FRESH[x.sup],t=f?f.t:x.t,pin=f?f.pin:x.pin;var s=
  function done(){el('m'+i).innerHTML='<div class="msg ok">اتنسخ</div>'}
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(done,function(){fb(s,done)})}else fb(s,done)}
 function fb(s,d){var a=document.createElement('textarea');a.value=s;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(a);d()}
-if(!K)el('app').innerHTML='<div class="msg er">الرابط ناقص.</div>';else{load();setInterval(function(){if(!document.hidden)load()},30000)}
+if(!K)el('app').innerHTML='<div class="msg er">الرابط ناقص.</div>';else{load();setInterval(function(){if(!document.hidden&&S)load()},30000)}
 </script></body></html>
