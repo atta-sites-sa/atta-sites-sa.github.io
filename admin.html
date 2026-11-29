@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>إدارة روابط المشرفين</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#eef2f7;color:#12263f;font-size:16px}
+.hd{background:#0f2f57;color:#fff;padding:16px;font-size:20px;font-weight:bold}.w{padding:12px;max-width:760px;margin:0 auto}
+.card{background:#fff;border-radius:12px;padding:14px;margin:0 0 12px;border:1px solid #cfd8e3}
+.nm{font-size:18px;font-weight:bold}.st{display:inline-block;padding:3px 10px;border-radius:20px;font-size:13px;margin-right:8px}
+.s-none{background:#eceff3}.s-unbound{background:#fff3d6;color:#8a5a00}.s-bound{background:#e4f6ec;color:#12874a}.s-locked{background:#fdeaea;color:#c0392b}
+.box{background:#f3f6fa;border-radius:8px;padding:10px;margin:8px 0;word-break:break-all;font-size:14px;direction:ltr;text-align:left}
+.btn{border:1px solid #cfd8e3;background:#fff;border-radius:10px;padding:10px 14px;margin:4px 4px 0 0;font-size:15px;font-family:inherit}
+.pri{background:#0f2f57;color:#fff;border:0}.red{color:#c0392b}.msg{padding:10px;border-radius:10px;margin:8px 0;font-size:14px}.er{background:#fdeaea;color:#c0392b}.ok{background:#e4f6ec;color:#12874a}
+small{color:#5b6b7f}
+</style></head><body><div class="hd">إدارة روابط المشرفين</div><div class="w" id="app">جاري التحميل...</div>
+<script>
+var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec";
+var BASE="https://atta-sites-sa.github.io/";
+var K=(new URLSearchParams(location.search).get("k")||"").replace(/[^A-Za-z0-9]/g,"");
+var DATA=[],FRESH={};
+function el(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function call(fn,args,ok,bad){fetch(EXEC+'?api='+fn+'&k='+encodeURIComponent(K)+'&a='+encodeURIComponent(JSON.stringify(args||[])),{credentials:'omit'}).then(function(r){return r.json()}).then(function(j){if(j.err)bad(j.err);else ok(j.r)}).catch(function(){bad('مفيش اتصال، جرب تاني')})}
+function load(){call('adm_list',[],function(r){DATA=r;draw()},function(m){el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function link(t){return BASE+'?t='+t}
+function when(ms){if(!ms)return '';var d=new Date(ms);return d.toLocaleString('ar-EG')}
+function draw(){var h='<div class="msg ok" style="background:#fff;color:#12263f;border:1px solid #cfd8e3">أي تاب مشرف جديد في الشيت بيظهر هنا لوحده.</div>';
+ DATA.forEach(function(x,i){var f=FRESH[x.sup];var t=f?f.t:x.t,pin=f?f.pin:x.pin;
+  var stt={none:'مفيش رابط',unbound:'لسه ما اتفتحش',bound:'مربوط بجهاز',locked:'الكود اتقفل'}[x.status];
+  h+='<div class="card"><span class="nm">'+esc(x.sup)+'</span><span class="st s-'+x.status+'">'+stt+'</span>';
+  if(x.status=='bound'&&x.bound)h+='<div><small>اتربط: '+when(x.bound)+'</small></div>';
+  if(t){h+='<div class="box" id="l'+i+'">'+esc(link(t))+'</div>';if(pin)h+='<div>الكود: <b style="font-size:20px;letter-spacing:2px">'+esc(pin)+'</b></div>'}
+  h+='<div>';
+  if(t){h+='<button class="btn pri" onclick="cp('+i+')">نسخ الرسالة (رابط + كود)</button>'}
+  h+='<button class="btn" onclick="act('+i+',\'adm_new\')">'+(t?'رابط جديد وكود جديد':'اعمل رابط وكود')+'</button>';
+  if(t)h+='<button class="btn" onclick="act('+i+',\'adm_reset\')">إعادة ربط (كود جديد على نفس الرابط)</button><button class="btn red" onclick="act('+i+',\'adm_retire\')">إلغاء الرابط</button>';
+  h+='</div><div id="m'+i+'"></div></div>'});
+ el('app').innerHTML=h}
+function act(i,fn){var x=DATA[i],q={adm_new:'هيتعمل رابط جديد وأي رابط قديم لـ '+x.sup+' هيتوقف. تكمل؟',adm_reset:'هيتفك ربط الجهاز ويتعمل كود جديد لـ '+x.sup+' (الرابط نفسه). تكمل؟',adm_retire:'الرابط بتاع '+x.sup+' هيتلغي ومش هيفتح. تكمل؟'}[fn];
+ if(!confirm(q))return;el('m'+i).innerHTML='جاري التنفيذ...';
+ call(fn,[x.sup],function(r){if(fn=='adm_retire'){delete FRESH[x.sup]}else FRESH[x.sup]={t:r.t,pin:r.pin};load()},function(m){el('m'+i).innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function cp(i){var x=DATA[i],f=FRESH[x.sup],t=f?f.t:x.t,pin=f?f.pin:x.pin;var s='رابط متابعة المواقع: '+link(t)+(pin?'\nالكود: '+pin:'');
+ function done(){el('m'+i).innerHTML='<div class="msg ok">اتنسخ</div>'}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(done,function(){fb(s,done)})}else fb(s,done)}
+function fb(s,d){var a=document.createElement('textarea');a.value=s;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(a);d()}
+if(!K)el('app').innerHTML='<div class="msg er">الرابط ناقص.</div>';else load();
+</script></body></html>
