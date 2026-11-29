@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>متابعة المواقع</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#eef2f7;color:#12263f;font-size:16px}
+.hd{background:#0f2f57;color:#fff;padding:16px;font-size:20px;font-weight:bold}.hd small{display:block;font-size:12px;font-weight:normal;opacity:.8;margin-top:2px}
+.w{padding:12px;max-width:760px;margin:0 auto}
+.btn{display:block;width:100%;background:#fff;border:1px solid #cfd8e3;border-radius:12px;padding:16px;margin:0 0 10px;font-size:17px;text-align:right;color:#12263f}
+.btn:active{background:#e3ecf7}.pri{background:#0f2f57;color:#fff;text-align:center;border:0}
+.bk{display:inline-block;background:#fff;border:1px solid #cfd8e3;border-radius:10px;padding:8px 14px;margin-bottom:10px;font-size:15px}
+textarea,input{width:100%;border:1px solid #cfd8e3;border-radius:10px;padding:12px;font-size:16px;font-family:inherit}
+textarea{min-height:90px}.card{background:#fff;border-radius:12px;padding:12px;margin:12px 0}
+.msg{padding:10px;border-radius:10px;margin:8px 0;font-size:14px}.ok{background:#e4f6ec;color:#12874a}.er{background:#fdeaea;color:#c0392b}
+.tw{overflow-x:auto;background:#fff;border-radius:12px;border:1px solid #cfd8e3}
+table{border-collapse:collapse;min-width:100%}th{font-size:11px;padding:6px 2px;background:#f3f6fa;min-width:56px;border-bottom:1px solid #cfd8e3;font-weight:bold}
+td{padding:4px;text-align:center;border-bottom:1px solid #eef2f7}
+.c1{position:sticky;right:0;background:#f3f6fa;font-weight:bold;min-width:70px;font-size:13px;z-index:2;border-left:1px solid #cfd8e3}
+.cell{width:44px;height:40px;border-radius:8px;border:1px solid #cfd8e3;background:#fff;padding:0}
+.cell.g{background:#1fa463;border-color:#1fa463;color:#fff;font-size:20px}.cell.na{background:#eceff3;border-style:dashed}
+</style></head><body>
+<div class="hd" id="hd">متابعة المواقع<small id="sub"></small></div><div class="w" id="app">جاري التحميل...</div>
+<script>
+var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec",T=(new URLSearchParams(location.search).get("t")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,40),SUP='',OPS=[],CUR=null,DEV=dev();
+function rnd(){var a='abcdefghijklmnopqrstuvwxyz0123456789',s='';for(var i=0;i<20;i++)s+=a.charAt(Math.floor(Math.random()*a.length));return s}
+function dev(){try{var d=localStorage.getItem('dv');if(!d){d=rnd();localStorage.setItem('dv',d)}return d}catch(e){return window.__d||(window.__d=rnd())}}
+function el(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function run(fn,args,ok,bad){bad=bad||function(m){el('app').innerHTML='<div class="msg er">'+esc(m.message||m)+'</div>'};
+ fetch(EXEC+'?api='+fn+'&t='+encodeURIComponent(T)+'&d='+encodeURIComponent(DEV)+'&a='+encodeURIComponent(JSON.stringify(args||[])),{credentials:'omit'}).then(function(r){return r.json()}).then(function(j){if(j.err)bad({message:j.err});else ok(j.r)}).catch(function(){bad({message:'مفيش اتصال، جرب تاني'})})}
+function start(){if(!T){el('app').innerHTML='<div class="msg er">الرابط ناقص. اطلب رابط جديد.</div>';return}
+ run('getList',[],function(r){if(r.need){pinScreen(r.msg||'')}else{SUP=r.sup;OPS=r.ops;home()}})}
+function pinScreen(m){el('sub').textContent='';el('app').innerHTML='<div class="card"><b>اكتب الكود اللي اتبعتلك</b><div style="height:8px"></div><input id="pin" type="tel" inputmode="numeric" maxlength="10" placeholder="الكود"><div style="height:10px"></div><button class="btn pri" onclick="sendPin()">دخول</button><div id="pm">'+(m?'<div class="msg er">'+esc(m)+'</div>':'')+'</div></div>'}
+function sendPin(){var p=el('pin').value.trim();run('auth',[p],function(r){if(r.ok)start();else el('pm').innerHTML='<div class="msg er">'+esc(r.msg)+'</div>'})}
+function home(){CUR=null;el('hd').firstChild.nodeValue=SUP;el('sub').textContent='اختار العملية';
+ var h='';OPS.forEach(function(n,i){h+='<button class="btn" onclick="openOp('+i+')">'+esc(n)+'</button>'});
+ h+='<div class="card"><b>طلبات / ملاحظات عامة</b><div style="height:8px"></div><textarea id="gn" placeholder="اكتب اللي محتاجه (طلب واحد في كل رسالة)"></textarea><div style="height:8px"></div><button class="btn pri" onclick="sendNote(-1)">ابعت</button><div id="gm"></div></div>';
+ el('app').innerHTML=h}
+function openOp(i){CUR=i;el('app').innerHTML='جاري التحميل...';run('getOp',[OPS[i]],function(o){if(!o.found){el('app').innerHTML='<span class="bk" onclick="home()">رجوع</span><div class="msg er">العملية مش موجودة</div>';return}draw(o)})}
+var OP=null;
+function draw(o){OP=o;el('sub').textContent=o.name;
+ var h='<span class="bk" onclick="home()">رجوع</span><div class="tw"><table><tr><th class="c1">الكود</th>'+o.stages.map(function(s){return '<th>'+esc(s)+'</th>'}).join('')+'</tr>';
+ o.rows.forEach(function(r,ri){h+='<tr><td class="c1">'+esc(r.code)+'</td>'+r.cells.map(function(c,si){if(o.na[si])return '<td><div class="cell na"></div></td>';return '<td><button class="cell'+(c?' g':'')+'" id="c'+ri+'_'+si+'" onclick="tick('+ri+','+si+')">'+(c?'✓':'')+'</button></td>'}).join('')+'</tr>'});
+ h+='</table></div><div class="card"><b>طلبات / ملاحظات على العملية دي</b><div style="height:8px"></div><textarea id="on" placeholder="اكتب الطلب أو الملاحظة"></textarea><div style="height:8px"></div><button class="btn pri" onclick="sendNote('+CUR+')">ابعت</button><div id="nm"></div></div>';
+ el('app').innerHTML=h}
+function tick(ri,si){var r=OP.rows[ri],v=!r.cells[si];if(!v&&!confirm('تلغي العلامة؟'))return;
+ var bt=el('c'+ri+'_'+si);function paint(x){r.cells[si]=x;bt.className='cell'+(x?' g':'');bt.textContent=x?'✓':'';bt.style.opacity=1}
+ paint(v);bt.style.opacity=.55;var cnt=(window.PEND=(window.PEND||0)+1);
+ run('setTick2',[r.row,OP.ci,OP.cols[si],r.code,v],function(x){window.PEND--;if(x.ok){bt.style.opacity=1}else{paint(!v);alert(x.msg||'ما اتحفظش')}},function(e){window.PEND--;paint(!v);alert('ما اتحفظش: '+(e.message||e))})}
+function sendNote(i){var box=el(i<0?'gn':'on'),m=el(i<0?'gm':'nm'),t=box.value.trim();if(!t){m.innerHTML='<div class="msg er">اكتب الأول</div>';return}
+ m.innerHTML='جاري الإرسال...';run('addNote',[i<0?'':OPS[i],t],function(x){if(x.ok){box.value='';m.innerHTML='<div class="msg ok">اتبعت</div>'}else m.innerHTML='<div class="msg er">'+esc(x.msg||'ما اتبعتش')+'</div>'},function(e){m.innerHTML='<div class="msg er">ما اتبعتش: '+esc(e.message||e)+'</div>'})}
+start();
+</script></body></html>
