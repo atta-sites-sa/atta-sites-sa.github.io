@@ -9,7 +9,8 @@
 .btn{border:1px solid #cfd8e3;background:#fff;border-radius:10px;padding:10px 14px;margin:4px 4px 0 0;font-size:15px;font-family:inherit}
 .pri{background:#0f2f57;color:#fff;border:0}.red{color:#c0392b}.msg{padding:10px;border-radius:10px;margin:8px 0;font-size:14px}.er{background:#fdeaea;color:#c0392b}.ok{background:#e4f6ec;color:#12874a}
 small{color:#5b6b7f}
-</style></head><body><div class="hd">إدارة روابط المشرفين</div><div class="w" id="app">جاري التحميل...</div>
+.ld{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:70px 0;color:#0f2f57;font-size:17px;gap:18px}.sp{width:54px;height:54px;border:6px solid #d5deea;border-top-color:#0f2f57;border-radius:50%;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.s-paused{background:#fff0d6;color:#a35b00}
+</style></head><body><div class="hd">إدارة روابط المشرفين</div><div class="w" id="app"><div class="ld"><div class="sp"></div><div>جاري التحميل</div></div></div>
 <script>
 var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec";
 var BASE="https://atta-sites-sa.github.io/";
@@ -19,7 +20,7 @@ function setS(v){S=v;try{if(v)sessionStorage.setItem('as',v);else sessionStorage
 function el(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function call(fn,args,ok,bad){fetch(EXEC+'?api='+fn+'&k='+encodeURIComponent(K)+'&s='+encodeURIComponent(S)+'&a='+encodeURIComponent(JSON.stringify(args||[])),{credentials:'omit'}).then(function(r){return r.json()}).then(function(j){if(j.err)bad(j.err);else ok(j.r)}).catch(function(){bad('مفيش اتصال، جرب تاني')})}
-function load(){call('adm_list',[],function(r){DATA=r;draw()},function(m){if(m=='LOGIN'){loginScreen('')}else el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function load(){if(!DATA.length)el('app').innerHTML='<div class="ld"><div class="sp"></div><div>جاري التحميل</div></div>';call('adm_list',[],function(r){DATA=r;draw()},function(m){if(m=='LOGIN'){loginScreen('')}else el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
 function loginScreen(msg){setS('');el('app').innerHTML='<div class="card"><b>اكتب الباسورد</b><div style="height:8px"></div><input id="pw" type="password" autocomplete="current-password" placeholder="الباسورد"><div style="height:10px"></div><button class="btn pri" id="pgo" onclick="doLogin()">دخول</button><div id="pm">'+(msg?'<div class="msg er">'+esc(msg)+'</div>':'')+'</div></div>';var i=el('pw');i.focus();i.onkeydown=function(e){if(e.key=='Enter')doLogin()}}
 function doLogin(){var v=el('pw').value;if(!v)return;el('pgo').disabled=true;el('pm').innerHTML='جاري التحقق...';call('adm_login',[v],function(r){setS(r.s);load()},function(m){loginScreen(m)})}
 function link(t){return BASE+'?t='+t}
@@ -28,7 +29,7 @@ function ago(ms){var m=Math.floor((Date.now()-ms)/60000);if(m<1)return 'دلوق
 function draw(){var h='<div class="msg ok" style="background:#fff;color:#12263f;border:1px solid #cfd8e3">أي تاب مشرف جديد في الشيت بيظهر هنا لوحده.</div>';
  DATA.forEach(function(x,i){var f=FRESH[x.sup];var t=f?f.t:x.t,pin=f?f.pin:x.pin;
   var stt={none:'مفيش رابط',unbound:'لسه ما اتفتحش',bound:'مربوط بجهاز',locked:'الكود اتقفل'}[x.status];
-  h+='<div class="card"><span class="nm">'+esc(x.sup)+'</span><span class="st s-'+x.status+'">'+stt+'</span>';
+  h+='<div class="card"><span class="nm">'+esc(x.sup)+'</span><span class="st s-'+x.status+'">'+stt+'</span>'+(x.paused?'<span class="st s-paused">⏸ متوقف مؤقتًا</span>':'');
   if(x.status=='bound'&&x.bound)h+='<div><small>اتربط: '+when(x.bound)+'</small></div>';
   var ls=x.ls||x.bound||0;
   if(x.status=='bound'){var act10=ls&&(Date.now()-ls)<=600000;h+='<div style="margin:4px 0">'+(act10?'<span style="background:#e4f6ec;color:#12874a;border-radius:8px;padding:2px 8px;font-weight:bold">🟢 نشط</span> <small>'+ago(ls)+'</small>':'<small>⚪ كان متصل '+(ls?ago(ls):'(مش معروف)')+'</small>')+'</div>'}
@@ -38,13 +39,14 @@ function draw(){var h='<div class="msg ok" style="background:#fff;color:#12263f;
   h+='<div>';
   if(t){h+='<button class="btn pri" onclick="cp('+i+')">نسخ الرسالة (رابط + كود)</button>'}
   h+='<button class="btn" onclick="act('+i+',\'adm_new\')">'+(t?'رابط جديد وكود جديد':'اعمل رابط وكود')+'</button>';
-  if(t)h+='<button class="btn" onclick="act('+i+',\'adm_reset\')">إعادة ربط (كود جديد على نفس الرابط)</button><button class="btn red" onclick="act('+i+',\'adm_retire\')">إلغاء الرابط</button>';
+  if(t)h+='<button class="btn" onclick="act('+i+',\'adm_reset\')">إعادة ربط (كود جديد على نفس الرابط)</button><button class="btn" onclick="pz('+i+','+(x.paused?'false':'true')+')">'+(x.paused?'▶ تشغيل تاني':'⏸ إيقاف مؤقت')+'</button><button class="btn red" onclick="act('+i+',\'adm_retire\')">إلغاء الرابط</button>';
   h+='</div><div id="m'+i+'"></div></div>'});
  h+='<button class="btn" onclick="setS(\'\');loginScreen(\'\')">خروج</button>';
  el('app').innerHTML=h}
 function act(i,fn){var x=DATA[i],q={adm_new:'هيتعمل رابط جديد وأي رابط قديم لـ '+x.sup+' هيتوقف. تكمل؟',adm_reset:'هيتفك ربط الجهاز ويتعمل كود جديد لـ '+x.sup+' (الرابط نفسه). تكمل؟',adm_retire:'الرابط بتاع '+x.sup+' هيتلغي ومش هيفتح. تكمل؟'}[fn];
  if(!confirm(q))return;el('m'+i).innerHTML='جاري التنفيذ...';
  call(fn,[x.sup],function(r){if(fn=='adm_retire'){delete FRESH[x.sup]}else FRESH[x.sup]={t:r.t,pin:r.pin};load()},function(m){el('m'+i).innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function pz(i,on){var x=DATA[i];if(!confirm(on?('رابط '+x.sup+' هيتوقف مؤقتًا (مش هيفتح) من غير ما يتمسح أو يتفك ربطه. تكمل؟'):('رابط '+x.sup+' هيشتغل تاني على نفس الجهاز. تكمل؟')))return;el('m'+i).innerHTML='<div class="ld" style="padding:12px"><div class="sp" style="width:26px;height:26px;border-width:4px"></div></div>';call('adm_pause',[x.sup,on],function(){load()},function(m){el('m'+i).innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
 function cp(i){var x=DATA[i],f=FRESH[x.sup],t=f?f.t:x.t,pin=f?f.pin:x.pin;var s='رابط متابعة المواقع: '+link(t)+(pin?'\nالكود: '+pin:'');
  function done(){el('m'+i).innerHTML='<div class="msg ok">اتنسخ</div>'}
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(done,function(){fb(s,done)})}else fb(s,done)}
