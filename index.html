@@ -12,9 +12,9 @@ textarea{min-height:90px}.card{background:#fff;border-radius:12px;padding:12px;m
 .tw{overflow-x:auto;background:#fff;border-radius:12px;border:1px solid #cfd8e3}
 table{border-collapse:collapse;min-width:100%}th{font-size:11px;padding:6px 2px;background:#f3f6fa;min-width:56px;border-bottom:1px solid #cfd8e3;font-weight:bold}
 td{padding:4px;text-align:center;border-bottom:1px solid #eef2f7}
-.c1{position:sticky;right:0;background:#f3f6fa;font-weight:bold;min-width:70px;font-size:13px;z-index:2;border-left:1px solid #cfd8e3}
+.c1{position:sticky;right:0;background:#f3f6fa;font-weight:bold;min-width:84px;font-size:13px;z-index:2;border-left:1px solid #cfd8e3}
 .cell{width:44px;height:40px;border-radius:8px;border:1px solid #cfd8e3;background:#fff;padding:0}
-.nb{min-width:120px;max-width:170px;font-size:12px;text-align:right;border:1px solid #cfd8e3;border-radius:8px;background:#fff;padding:6px;color:#12263f;white-space:normal;overflow-wrap:anywhere;min-height:40px}.nb.has{background:#fff6dd;border-color:#e3c46b}.nb.em{color:#8a99ad}
+.nb{min-width:0;width:100%;margin-top:4px;font-size:11px;text-align:center;font-family:inherit;border:1px solid #cfd8e3;border-radius:8px;background:#fff;padding:6px;color:#12263f;white-space:normal;overflow-wrap:anywhere;min-height:28px}.nb.has{background:#fff6dd;border-color:#e3c46b}.nb.em{color:#8a99ad}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}.ov .card{width:100%;max-width:420px;margin:0}
 .cell.g{background:#1fa463;border-color:#1fa463;color:#fff;font-size:20px}.cell.na{background:#eceff3;border-style:dashed}
 </style></head><body>
@@ -38,8 +38,8 @@ function home(){CUR=null;el('hd').firstChild.nodeValue=SUP;el('sub').textContent
 function openOp(i){CUR=i;el('app').innerHTML='جاري التحميل...';run('getOp',[OPS[i]],function(o){if(!o.found){el('app').innerHTML='<span class="bk" onclick="home()">رجوع</span><div class="msg er">العملية مش موجودة</div>';return}draw(o)})}
 var OP=null;
 function draw(o){OP=o;el('sub').textContent=o.name;
- var h='<span class="bk" onclick="home()">رجوع</span><div class="tw"><table><tr><th class="c1">الكود</th>'+o.stages.map(function(s){return '<th>'+esc(s)+'</th>'}).join('')+'<th>ملاحظة</th></tr>';
- o.rows.forEach(function(r,ri){h+='<tr><td class="c1">'+esc(r.code)+'</td>'+r.cells.map(function(c,si){if(o.na[si])return '<td><div class="cell na"></div></td>';return '<td><button class="cell'+(c?' g':'')+'" id="c'+ri+'_'+si+'" onclick="tick('+ri+','+si+')">'+(c?'✓':'')+'</button></td>'}).join('')+'<td><button class="nb'+(r.note?' has':' em')+'" id="n'+ri+'" onclick="editNote('+ri+')">'+(r.note?esc(r.note):'+ ملاحظة')+'</button></td></tr>'});
+ var h='<span class="bk" onclick="home()">رجوع</span><div class="tw"><table><tr><th class="c1">الكود</th>'+o.stages.map(function(s){return '<th>'+esc(s)+'</th>'}).join('')+'</tr>';
+ o.rows.forEach(function(r,ri){h+='<tr><td class="c1">'+esc(r.code)+'<br><button class="nb'+(r.note?' has':' em')+'" id="n'+ri+'" onclick="editNote('+ri+')">'+(r.note?'📝 ✎':'📝 ملاحظة')+'</button></td>'+r.cells.map(function(c,si){if(o.na[si])return '<td><div class="cell na"></div></td>';return '<td><button class="cell'+(c?' g':'')+'" id="c'+ri+'_'+si+'" onclick="tick('+ri+','+si+')">'+(c?'✓':'')+'</button></td>'}).join('')+'</tr>'});
  h+='</table></div><div class="card"><b>طلبات / ملاحظات على العملية دي</b><div style="height:8px"></div><textarea id="on" placeholder="اكتب الطلب أو الملاحظة"></textarea><div style="height:8px"></div><button class="btn pri" onclick="sendNote('+CUR+')">ابعت</button><div id="nm"></div></div>';
  el('app').innerHTML=h}
 function editNote(ri){var r=OP.rows[ri],d=document.createElement('div');d.className='ov';d.id='ov';
@@ -48,7 +48,7 @@ function editNote(ri){var r=OP.rows[ri],d=document.createElement('div');d.classN
  el('ncl').onclick=function(){document.body.removeChild(d)};
  el('nsv').onclick=function(){var v=ta.value.trim();if(v===(r.note||'')){document.body.removeChild(d);return}
   el('nsv').disabled=true;el('nmm').innerHTML='جاري الحفظ...';
-  run('setNote',[OP.name,r.row,OP.ci,OP.nc,r.code,v],function(x){if(x.ok){r.note=v;var b=el('n'+ri);b.className='nb'+(v?' has':' em');b.textContent=v||'+ ملاحظة';document.body.removeChild(d)}else{el('nsv').disabled=false;el('nmm').innerHTML='<div class="msg er">'+esc(x.msg||'ما اتحفظش')+'</div>'}},function(e){el('nsv').disabled=false;el('nmm').innerHTML='<div class="msg er">ما اتحفظش: '+esc(e.message||e)+'</div>'})}}
+  run('setNote',[OP.name,r.row,OP.ci,OP.nc,r.code,v],function(x){if(x.ok){r.note=v;var b=el('n'+ri);b.className='nb'+(v?' has':' em');b.textContent=v?'📝 ✎':'📝 ملاحظة';document.body.removeChild(d)}else{el('nsv').disabled=false;el('nmm').innerHTML='<div class="msg er">'+esc(x.msg||'ما اتحفظش')+'</div>'}},function(e){el('nsv').disabled=false;el('nmm').innerHTML='<div class="msg er">ما اتحفظش: '+esc(e.message||e)+'</div>'})}}
 function tick(ri,si){var r=OP.rows[ri],v=!r.cells[si];if(!v&&!confirm('تلغي العلامة؟'))return;
  var bt=el('c'+ri+'_'+si);function paint(x){r.cells[si]=x;bt.className='cell'+(x?' g':'');bt.textContent=x?'✓':'';bt.style.opacity=1}
  paint(v);bt.style.opacity=.55;var cnt=(window.PEND=(window.PEND||0)+1);
