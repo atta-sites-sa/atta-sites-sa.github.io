@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>متابعة المواقع</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>Site Management</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#eef2f7;color:#12263f;font-size:16px}
 .hd{background:#0f2f57;color:#fff;padding:16px;font-size:20px;font-weight:bold}.hd small{display:block;font-size:12px;font-weight:normal;opacity:.8;margin-top:2px}
@@ -17,8 +17,16 @@ td{padding:4px;text-align:center;border-bottom:1px solid #eef2f7}
 .nb{min-width:0;width:100%;margin-top:4px;font-size:11px;text-align:center;font-family:inherit;border:1px solid #cfd8e3;border-radius:8px;background:#fff;padding:6px;color:#12263f;white-space:normal;overflow-wrap:anywhere;min-height:28px}.nb.has{background:#fff6dd;border-color:#e3c46b}.nb.em{color:#8a99ad}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}.ov .card{width:100%;max-width:420px;margin:0}
 .cell.g{background:#1fa463;border-color:#1fa463;color:#fff;font-size:20px}.cell.na{background:#eceff3;border-style:dashed}
-</style></head><body>
-<div class="hd" id="hd">متابعة المواقع<small id="sub"></small></div><div class="w" id="app">جاري التحميل...</div>
+</style><style>body{background:#0f1a2b!important;color:#e6edf7!important}
+.hd{background:linear-gradient(180deg,#14305a,#0c1f3c)!important;border-bottom:4px solid #ff8a1f;text-align:center;padding:14px 16px;color:#fff;font-family:"Permanent Marker",Impact,Arial,sans-serif!important;font-weight:400;font-size:32px;-webkit-text-stroke:2px #fff;paint-order:stroke fill;text-shadow:0 0 1px #fff,2px 2px 0 #ff8a1f;direction:ltr;white-space:nowrap}
+.hd small{font-family:Tahoma,Arial,sans-serif;-webkit-text-stroke:0;text-shadow:none;direction:rtl;font-size:14px;color:#cfe0f5;opacity:.95;white-space:normal;margin-top:4px}
+.btn{background:#1a2a41!important;border-color:#2d4260!important;color:#e6edf7!important}.btn:active{background:#22344f!important}.pri{background:#ff8a1f!important;color:#101a2a!important;font-weight:bold}
+.bk{background:#22344f!important;border-color:#3a5273!important;color:#e6edf7!important}
+.card{background:#1a2a41!important;color:#e6edf7!important;border:1px solid #2d4260}
+textarea,input{background:#0f1a2b!important;color:#e6edf7!important;border-color:#3a5273!important}
+.ok{background:#12432e!important;color:#6fe3a5!important}.er{background:#4a1d22!important;color:#ff9a9a!important}
+.tw{border-color:#2d4260!important;color:#12263f}th,td,.c1{color:#12263f}</style></head><body>
+<div class="hd" id="hd">Site Management<small id="sub"></small></div><div class="w" id="app">جاري التحميل...</div>
 <script>
 var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec",T=(new URLSearchParams(location.search).get("t")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,40),SUP='',OPS=[],CUR=null,DEV=dev();
 function rnd(){var a='abcdefghijklmnopqrstuvwxyz0123456789',s='';for(var i=0;i<20;i++)s+=a.charAt(Math.floor(Math.random()*a.length));return s}
@@ -31,13 +39,13 @@ function start(){if(!T){el('app').innerHTML='<div class="msg er">الرابط ن
  run('getList',[],function(r){if(r.need){pinScreen(r.msg||'')}else{SUP=r.sup;OPS=r.ops;home()}})}
 function pinScreen(m){el('sub').textContent='';el('app').innerHTML='<div class="card"><b>اكتب الكود اللي اتبعتلك</b><div style="height:8px"></div><input id="pin" type="tel" inputmode="numeric" maxlength="10" placeholder="الكود"><div style="height:10px"></div><button class="btn pri" onclick="sendPin()">دخول</button><div id="pm">'+(m?'<div class="msg er">'+esc(m)+'</div>':'')+'</div></div>'}
 function sendPin(){var p=el('pin').value.trim();run('auth',[p],function(r){if(r.ok)start();else el('pm').innerHTML='<div class="msg er">'+esc(r.msg)+'</div>'})}
-function home(){CUR=null;el('hd').firstChild.nodeValue=SUP;el('sub').textContent='اختار العملية';
+function home(){CUR=null;el('sub').innerHTML='<b style="font-size:20px;color:#fff">'+esc(SUP)+'</b><br>اختار العملية';
  var h='';OPS.forEach(function(n,i){h+='<button class="btn" onclick="openOp('+i+')">'+esc(n)+'</button>'});
  h+='<div class="card"><b>طلبات / ملاحظات عامة</b><div style="height:8px"></div><textarea id="gn" placeholder="اكتب اللي محتاجه (طلب واحد في كل رسالة)"></textarea><div style="height:8px"></div><button class="btn pri" onclick="sendNote(-1)">ابعت</button><div id="gm"></div></div>';
  el('app').innerHTML=h}
 function openOp(i){CUR=i;el('app').innerHTML='جاري التحميل...';run('getOp',[OPS[i]],function(o){if(!o.found){el('app').innerHTML='<span class="bk" onclick="home()">رجوع</span><div class="msg er">العملية مش موجودة</div>';return}draw(o)})}
 var OP=null;
-function draw(o){OP=o;el('sub').textContent=o.name;
+function draw(o){OP=o;el('sub').innerHTML='<b style="font-size:16px;color:#cfe0f5">'+esc(SUP)+'</b><br><span style="font-size:20px;font-weight:bold;color:#fff">'+esc(o.name)+'</span>';
  var h='<span class="bk" onclick="home()">رجوع</span><div class="tw"><table><tr><th class="c1">الكود</th>'+o.stages.map(function(s){return '<th>'+esc(s)+'</th>'}).join('')+'</tr>';
  o.rows.forEach(function(r,ri){h+='<tr><td class="c1">'+esc(r.code)+'<br><button class="nb'+(r.note?' has':' em')+'" id="n'+ri+'" onclick="editNote('+ri+')">'+(r.note?'📝 ✎':'📝 ملاحظة')+'</button></td>'+r.cells.map(function(c,si){if(o.na[si])return '<td><div class="cell na"></div></td>';return '<td><button class="cell'+(c?' g':'')+'" id="c'+ri+'_'+si+'" onclick="tick('+ri+','+si+')">'+(c?'✓':'')+'</button></td>'}).join('')+'</tr>'});
  h+='</table></div><div class="card"><b>طلبات / ملاحظات على العملية دي</b><div style="height:8px"></div><textarea id="on" placeholder="اكتب الطلب أو الملاحظة"></textarea><div style="height:8px"></div><button class="btn pri" onclick="sendNote('+CUR+')">ابعت</button><div id="nm"></div></div>';
