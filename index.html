@@ -63,7 +63,7 @@ function tick(ri,si){var r=OP.rows[ri],v=!r.cells[si];if(!v&&!confirm('تلغي 
  run('setTick2',[r.row,OP.ci,OP.cols[si],r.code,v],function(x){window.PEND--;if(x.ok){bt.style.opacity=1}else{paint(!v);alert(x.msg||'ما اتحفظش')}},function(e){window.PEND--;paint(!v);alert('ما اتحفظش: '+(e.message||e))})}
 function sendNote(i){var box=el(i<0?'gn':'on'),m=el(i<0?'gm':'nm'),t=box.value.trim();if(!t){m.innerHTML='<div class="msg er">اكتب الأول</div>';return}
  m.innerHTML='جاري الإرسال...';run('addNote',[i<0?'':OPS[i],t],function(x){if(x.ok){box.value='';m.innerHTML='<div class="msg ok">اتبعت</div>'}else m.innerHTML='<div class="msg er">'+esc(x.msg||'ما اتبعتش')+'</div>'},function(e){m.innerHTML='<div class="msg er">ما اتبعتش: '+esc(e.message||e)+'</div>'})}
-function attOpen(){if(!ATT)return;el('app').innerHTML='جاري التحميل...';run('attList',[],function(d){AD=d;if(!AP||d.projects.indexOf(AP)<0)AP='';attDraw()})}
+function attOpen(){if(!ATT)return;el('app').innerHTML='جاري التحميل...';run('attList',[],function(d){AD=d;AD.workers.unshift(d.me);if(!AP||d.projects.indexOf(AP)<0)AP='';attDraw()})}
 function attDraw(){var d=AD;el('sub').innerHTML='<b style="font-size:20px;color:#fff">الحضور (تجربة)</b><br>'+esc(d.me)+' - '+esc(d.date);
  var h='<span class="bk" onclick="home()">رجوع</span><select id="ap" onchange="AP=this.value;attDraw()"><option value="">اختار المشروع</option>'+d.projects.map(function(p){return '<option'+(p===AP?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select>';
  if(!AP){h+='<div class="msg">اختار المشروع الأول</div>';el('app').innerHTML=h;return}
@@ -76,9 +76,9 @@ function attRow(i){var d=AD,w=d.workers[i],t=d.taken[w],pe=d.pend&&d.pend[w],q=(
   '<button class="s'+(pr?' p':'')+'" onclick="attMark('+i+',\'حاضر\')">حاضر</button><button class="s'+(ab?' a':'')+'" onclick="attMark('+i+',\'غايب\')">غايب</button>'+
   (t?'<button class="s" onclick="attUndo('+i+')">تراجع</button>':'')+'</div>'}
 function attList2(){var d=AD,q=(el('aq')?el('aq').value:'').trim(),h='',hid=0,mine=0;d.pend=d.pend||{};
- d.workers.forEach(function(w,i){var t=d.taken[w];if(t&&t.by!==d.me){hid++;return}if(t)mine++;if(q&&w.indexOf(q)<0)return;h+=attRow(i)});
- el('al').innerHTML='<div class="msg ok" id="cnt">سجلت: '+mine+' - مع مشرفين تانيين: '+hid+'</div>'+h}
-function attCnt(){var d=AD,m=0,h=0;d.workers.forEach(function(w){var t=d.taken[w];if(t){if(t.by===d.me)m++;else h++}});var c=el('cnt');if(c)c.textContent='سجلت: '+m+' - مع مشرفين تانيين: '+h}
+ d.workers.forEach(function(w,i){if(i===0)return;var t=d.taken[w];if(t&&t.by!==d.me){hid++;return}if(t)mine++;if(q&&w.indexOf(q)<0)return;h+=attRow(i)});
+ el('al').innerHTML='<div class="card" style="padding:8px"><div style="font-size:13px;opacity:.8;margin-bottom:6px">الحضور بتاعي (المشرف)</div>'+attRow(0)+'</div><div class="msg ok" id="cnt">سجلت: '+mine+' - مع مشرفين تانيين: '+hid+'</div>'+h}
+function attCnt(){var d=AD,m=0,h=0;d.workers.forEach(function(w,i){if(i===0)return;var t=d.taken[w];if(t){if(t.by===d.me)m++;else h++}});var c=el('cnt');if(c)c.textContent='سجلت: '+m+' - مع مشرفين تانيين: '+h}
 function attRedraw(i){var r=el('r'+i);if(r)r.outerHTML=attRow(i);attCnt()}
 function attSend(i,st,ot,prev){var d=AD,w=d.workers[i];d.pend=d.pend||{};d.pend[w]=1;d.taken[w]={p:AP,s:st,ot:String(st==='غايب'?0:ot),by:d.me};attRedraw(i);
  function fail(m){delete d.pend[w];if(prev)d.taken[w]=prev;else delete d.taken[w];attRedraw(i);alert(m)}
