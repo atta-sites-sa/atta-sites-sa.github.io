@@ -63,9 +63,9 @@ function tick(ri,si){var r=OP.rows[ri],v=!r.cells[si];if(!v&&!confirm('تلغي 
  run('setTick2',[r.row,OP.ci,OP.cols[si],r.code,v],function(x){window.PEND--;if(x.ok){bt.style.opacity=1}else{paint(!v);alert(x.msg||'ما اتحفظش')}},function(e){window.PEND--;paint(!v);alert('ما اتحفظش: '+(e.message||e))})}
 function sendNote(i){var box=el(i<0?'gn':'on'),m=el(i<0?'gm':'nm'),t=box.value.trim();if(!t){m.innerHTML='<div class="msg er">اكتب الأول</div>';return}
  m.innerHTML='جاري الإرسال...';run('addNote',[i<0?'':OPS[i],t],function(x){if(x.ok){box.value='';m.innerHTML='<div class="msg ok">اتبعت</div>'}else m.innerHTML='<div class="msg er">'+esc(x.msg||'ما اتبعتش')+'</div>'},function(e){m.innerHTML='<div class="msg er">ما اتبعتش: '+esc(e.message||e)+'</div>'})}
-function attOpen(){if(!ATT)return;el('app').innerHTML='جاري التحميل...';run('attList',[],function(d){AD=d;AD.workers.unshift(d.me);if(!AP||d.projects.indexOf(AP)<0)AP='';attDraw()})}
+function attOpen(){if(!ATT)return;el('app').innerHTML='جاري التحميل...';run('attList',[],function(d){AD=d;AD.workers.unshift(d.me);if(!AP||d.projects.concat(['صيانة']).indexOf(AP)<0)AP='';attDraw()})}
 function attDraw(){var d=AD;el('sub').innerHTML='<b style="font-size:20px;color:#fff">الحضور (تجربة)</b><br>'+esc(d.me)+' - '+esc(d.date);
- var h='<span class="bk" onclick="home()">رجوع</span><select id="ap" onchange="AP=this.value;attDraw()"><option value="">اختار المشروع</option>'+d.projects.map(function(p){return '<option'+(p===AP?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select>';
+ var h='<span class="bk" onclick="home()">رجوع</span><select id="ap" onchange="AP=this.value;attDraw()"><option value="">اختار المشروع</option>'+d.projects.concat(['صيانة']).map(function(p){return '<option'+(p===AP?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select>';
  if(!AP){h+='<div class="msg">اختار المشروع الأول</div>';el('app').innerHTML=h;return}
  h+='<input id="aq" placeholder="بحث بالاسم" oninput="attList2()"><div style="height:8px"></div><div id="al"></div>';el('app').innerHTML=h;attList2()}
 function attRow(i){var d=AD,w=d.workers[i],t=d.taken[w],pe=d.pend&&d.pend[w],q=(el('aq')?el('aq').value:'').trim();
