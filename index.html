@@ -25,7 +25,7 @@ td{padding:4px;text-align:center;border-bottom:1px solid #eef2f7}
 .card{background:#1a2a41!important;color:#e6edf7!important;border:1px solid #2d4260}
 textarea,input{background:#0f1a2b!important;color:#e6edf7!important;border-color:#3a5273!important}
 .ok{background:#12432e!important;color:#6fe3a5!important}.er{background:#4a1d22!important;color:#ff9a9a!important}
-.tw{border-color:#2d4260!important;color:#12263f}th,td,.c1{color:#12263f}</style><style>.wk{display:flex;align-items:center;gap:8px;background:#1a2a41;border:1px solid #2d4260;border-radius:12px;padding:10px;margin:0 0 8px}.wk b{flex:1;font-size:16px}.wk .s{border:0;border-radius:10px;padding:10px 12px;font-size:15px;font-family:inherit;background:#22344f;color:#e6edf7}.wk .s.p{background:#1fa463;color:#fff}.wk .s.a{background:#c0392b;color:#fff}.wk input{width:56px;padding:8px;text-align:center}select{width:100%;padding:12px;font-size:16px;border-radius:10px;background:#0f1a2b;color:#e6edf7;border:1px solid #3a5273;margin-bottom:10px;font-family:inherit}</style></head><body>
+.tw{border-color:#2d4260!important;color:#12263f}th,td,.c1{color:#12263f}</style><style>.wk{display:flex;align-items:center;gap:8px;background:#1a2a41;border:1px solid #2d4260;border-radius:12px;padding:10px;margin:0 0 8px}.wk b{flex:1;font-size:16px}.wk .s{border:0;border-radius:10px;padding:10px 12px;font-size:15px;font-family:inherit;background:#22344f;color:#e6edf7}.wk .s.p{background:#1fa463;color:#fff}.wk .s.a{background:#c0392b;color:#fff}.wk input{width:56px;padding:8px;text-align:center}select{width:100%;padding:12px;font-size:16px;border-radius:10px;background:#0f1a2b;color:#e6edf7;border:1px solid #3a5273;margin-bottom:10px;font-family:inherit}</style><style>body.att .c1.hn{background:#ff8a1f!important;color:#101a2a!important;border-left-color:#ff8a1f!important}</style></head><body>
 <div class="hd" id="hd">Site Management<small id="sub"></small></div><div class="w" id="app">جاري التحميل...</div>
 <script>
 var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec",T=(new URLSearchParams(location.search).get("t")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,40),SUP='',OPS=[],CUR=null,DEV=dev();
@@ -36,32 +36,32 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function run(fn,args,ok,bad){bad=bad||function(m){el('app').innerHTML='<div class="msg er">'+esc(m.message||m)+'</div>'};
  fetch(EXEC+'?api='+fn+'&t='+encodeURIComponent(T)+'&d='+encodeURIComponent(DEV)+'&a='+encodeURIComponent(JSON.stringify(args||[])),{credentials:'omit'}).then(function(r){return r.json()}).then(function(j){if(j.err)bad({message:j.err});else ok(j.r)}).catch(function(){bad({message:'مفيش اتصال، جرب تاني'})})}
 function start(){if(!T){el('app').innerHTML='<div class="msg er">الرابط ناقص. اطلب رابط جديد.</div>';return}
- run('getList',[],function(r){if(r.need){pinScreen(r.msg||'')}else{SUP=r.sup;OPS=r.ops;ATT=!!r.att;home()}})}
+ run('getList',[],function(r){if(r.need){pinScreen(r.msg||'')}else{SUP=r.sup;OPS=r.ops;ATT=!!r.att;if(ATT)document.body.classList.add('att');home()}})}
 function pinScreen(m){el('sub').textContent='';el('app').innerHTML='<div class="card"><b>اكتب الكود اللي اتبعتلك</b><div style="height:8px"></div><input id="pin" type="tel" inputmode="numeric" maxlength="10" placeholder="الكود"><div style="height:10px"></div><button class="btn pri" onclick="sendPin()">دخول</button><div id="pm">'+(m?'<div class="msg er">'+esc(m)+'</div>':'')+'</div></div>'}
 function sendPin(){var p=el('pin').value.trim();run('auth',[p],function(r){if(r.ok)start();else el('pm').innerHTML='<div class="msg er">'+esc(r.msg)+'</div>'})}
 function home(){CUR=null;el('sub').innerHTML='<b style="font-size:20px;color:#fff">'+esc(SUP)+'</b><br>اختار العملية';
  var h=ATT?'<button class="btn pri" onclick="attOpen()">الحضور (تجربة)</button>':'';OPS.forEach(function(n,i){h+='<button class="btn" onclick="openOp('+i+')">'+esc(n)+'</button>'});
  h+='<div class="card"><b>طلبات / ملاحظات عامة</b><div style="height:8px"></div><textarea id="gn" placeholder="اكتب اللي محتاجه (طلب واحد في كل رسالة)"></textarea><div style="height:8px"></div><button class="btn pri" onclick="sendNote(-1)">ابعت</button><div id="gm"></div></div>';
- el('app').innerHTML=h}
+ el('app').innerHTML=h;if(ATT){el('gm').insertAdjacentHTML('afterend','<div id="gl"></div>');notesLoad(-1)}}
 function openOp(i){CUR=i;el('app').innerHTML='جاري التحميل...';run('getOp',[OPS[i]],function(o){if(!o.found){el('app').innerHTML='<span class="bk" onclick="home()">رجوع</span><div class="msg er">العملية مش موجودة</div>';return}draw(o)})}
 var OP=null,ATT=false,AD=null,AP='';
 function draw(o){OP=o;el('sub').innerHTML='<b style="font-size:16px;color:#cfe0f5">'+esc(SUP)+'</b><br><span style="font-size:20px;font-weight:bold;color:#fff">'+esc(o.name)+'</span>';
  var h='<span class="bk" onclick="home()">رجوع</span><div class="tw"><table><tr><th class="c1">الكود</th>'+o.stages.map(function(s){return '<th>'+esc(s)+'</th>'}).join('')+'</tr>';
- o.rows.forEach(function(r,ri){h+='<tr><td class="c1">'+esc(r.code)+'<br><button class="nb'+(r.note?' has':' em')+'" id="n'+ri+'" onclick="editNote('+ri+')">'+(r.note?'📝 ✎':'📝 ملاحظة')+'</button></td>'+r.cells.map(function(c,si){if(o.na[si])return '<td><div class="cell na"></div></td>';return '<td><button class="cell'+(c?' g':'')+'" id="c'+ri+'_'+si+'" onclick="tick('+ri+','+si+')">'+(c?'✓':'')+'</button></td>'}).join('')+'</tr>'});
+ o.rows.forEach(function(r,ri){h+='<tr><td class="c1'+(ATT&&r.note?' hn':'')+'">'+esc(r.code)+'<br><button class="nb'+(r.note?' has':' em')+'" id="n'+ri+'" onclick="editNote('+ri+')">'+(r.note?'📝 ✎':'📝 ملاحظة')+'</button></td>'+r.cells.map(function(c,si){if(o.na[si])return '<td><div class="cell na"></div></td>';return '<td><button class="cell'+(c?' g':'')+'" id="c'+ri+'_'+si+'" onclick="tick('+ri+','+si+')">'+(c?'✓':'')+'</button></td>'}).join('')+'</tr>'});
  h+='</table></div><div class="card"><b>طلبات / ملاحظات على العملية دي</b><div style="height:8px"></div><textarea id="on" placeholder="اكتب الطلب أو الملاحظة"></textarea><div style="height:8px"></div><button class="btn pri" onclick="sendNote('+CUR+')">ابعت</button><div id="nm"></div></div>';
- el('app').innerHTML=h}
+ el('app').innerHTML=h;if(ATT){el('nm').insertAdjacentHTML('afterend','<div id="ol"></div>');notesLoad(CUR)}}
 function editNote(ri){var r=OP.rows[ri],d=document.createElement('div');d.className='ov';d.id='ov';
  d.innerHTML='<div class="card"><b>ملاحظة على '+esc(r.code)+'</b><div style="height:8px"></div><textarea id="nt" placeholder="مثال: الزجاج مكسور / غيّر الزجاج"></textarea><div style="height:8px"></div><button class="btn pri" id="nsv">حفظ</button><button class="btn" id="ncl" style="text-align:center">إلغاء</button><div id="nmm"></div></div>';
  document.body.appendChild(d);var ta=el('nt');ta.value=r.note||'';ta.focus();
  el('ncl').onclick=function(){document.body.removeChild(d)};
  el('nsv').onclick=function(){var v=ta.value.trim();if(v===(r.note||'')){document.body.removeChild(d);return}
   el('nsv').disabled=true;el('nmm').innerHTML='جاري الحفظ...';
-  run('setNote',[OP.name,r.row,OP.ci,OP.nc,r.code,v],function(x){if(x.ok){r.note=v;var b=el('n'+ri);b.className='nb'+(v?' has':' em');b.textContent=v?'📝 ✎':'📝 ملاحظة';document.body.removeChild(d)}else{el('nsv').disabled=false;el('nmm').innerHTML='<div class="msg er">'+esc(x.msg||'ما اتحفظش')+'</div>'}},function(e){el('nsv').disabled=false;el('nmm').innerHTML='<div class="msg er">ما اتحفظش: '+esc(e.message||e)+'</div>'})}}
+  run('setNote',[OP.name,r.row,OP.ci,OP.nc,r.code,v],function(x){if(x.ok){r.note=v;var b=el('n'+ri);b.className='nb'+(v?' has':' em');b.textContent=v?'📝 ✎':'📝 ملاحظة';b.parentNode.classList.toggle('hn',!!(ATT&&v));document.body.removeChild(d)}else{el('nsv').disabled=false;el('nmm').innerHTML='<div class="msg er">'+esc(x.msg||'ما اتحفظش')+'</div>'}},function(e){el('nsv').disabled=false;el('nmm').innerHTML='<div class="msg er">ما اتحفظش: '+esc(e.message||e)+'</div>'})}}
 function tick(ri,si){var r=OP.rows[ri],v=!r.cells[si];if(!v&&!confirm('تلغي العلامة؟'))return;
  var bt=el('c'+ri+'_'+si);function paint(x){r.cells[si]=x;bt.className='cell'+(x?' g':'');bt.textContent=x?'✓':'';bt.style.opacity=1}
  paint(v);bt.style.opacity=.55;var cnt=(window.PEND=(window.PEND||0)+1);
  run('setTick2',[r.row,OP.ci,OP.cols[si],r.code,v],function(x){window.PEND--;if(x.ok){bt.style.opacity=1}else{paint(!v);alert(x.msg||'ما اتحفظش')}},function(e){window.PEND--;paint(!v);alert('ما اتحفظش: '+(e.message||e))})}
-function sendNote(i){var box=el(i<0?'gn':'on'),m=el(i<0?'gm':'nm'),t=box.value.trim();if(!t){m.innerHTML='<div class="msg er">اكتب الأول</div>';return}
+function sendNote(i){if(ATT){noteSend(i);return}var box=el(i<0?'gn':'on'),m=el(i<0?'gm':'nm'),t=box.value.trim();if(!t){m.innerHTML='<div class="msg er">اكتب الأول</div>';return}
  m.innerHTML='جاري الإرسال...';run('addNote',[i<0?'':OPS[i],t],function(x){if(x.ok){box.value='';m.innerHTML='<div class="msg ok">اتبعت</div>'}else m.innerHTML='<div class="msg er">'+esc(x.msg||'ما اتبعتش')+'</div>'},function(e){m.innerHTML='<div class="msg er">ما اتبعتش: '+esc(e.message||e)+'</div>'})}
 function attOpen(){if(!ATT)return;el('app').innerHTML='جاري التحميل...';run('attList',[],function(d){AD=d;AD.workers.unshift(d.me);if(!AP||d.projects.concat(['صيانة']).indexOf(AP)<0)AP='';attDraw()})}
 function attDraw(){var d=AD;el('sub').innerHTML='<b style="font-size:20px;color:#fff">الحضور (تجربة)</b><br>'+esc(d.me)+' - '+esc(d.date);
@@ -86,6 +86,22 @@ function attSend(i,st,ot,prev){var d=AD,w=d.workers[i];d.pend=d.pend||{};d.pend[
 function attMark(i,st){var w=AD.workers[i],ot=Number((el('ot'+i)||{}).value)||0;if(ot<0||ot>12){alert('الأوفرتايم من 0 لـ 12 ساعة');return}attSend(i,st,ot,AD.taken[w])}
 function attOt(i){var w=AD.workers[i],t=AD.taken[w],ot=Number((el('ot'+i)||{}).value)||0;if(ot<0||ot>12){alert('الأوفرتايم من 0 لـ 12 ساعة');return}attSend(i,'حاضر',ot,t)}
 function attUndo(i){var d=AD,w=d.workers[i],prev=d.taken[w];d.pend=d.pend||{};d.pend[w]=1;attRedraw(i);run('attClear',[w],function(x){delete d.pend[w];if(x.ok){delete d.taken[w]}else alert(x.msg||'ما اتلغاش');attRedraw(i)},function(e){delete d.pend[w];attRedraw(i);alert('ما اتلغاش: '+(e.message||e))})}
+var NL={};
+function nOp(i){return i<0?'':OPS[i]}
+function notesLoad(i){run('noteList',[nOp(i)],function(x){NL[i]=x.items||[];notesDraw(i)},function(){var c=el(i<0?'gl':'ol');if(c)c.innerHTML='<div class="msg er">ما قدرتش أحمّل الطلبات</div>'})}
+function notesDraw(i){var c=el(i<0?'gl':'ol');if(!c)return;var L=NL[i]||[];
+ var h='<div style="margin-top:14px;font-weight:bold">طلباتي السابقة'+(L.length?' ('+L.length+')':'')+'</div>';
+ if(!L.length)h+='<div style="opacity:.7;font-size:13px;padding:6px 0">مفيش طلبات متسجلة</div>';
+ L.forEach(function(n,k){h+='<div class="wk" style="flex-wrap:wrap"><b style="flex:0 0 auto">طلب '+(k+1)+'</b><span style="font-size:12px;opacity:.7;flex:1">'+esc(n.date)+'</span>'+(n.done?'<span style="font-size:12px;color:#6fe3a5">تم استلامه</span>':'<button class="s" onclick="noteEditUi('+i+','+k+')">تعديل</button>')+'<button class="s a" onclick="noteDelUi('+i+','+k+')">حذف</button><div style="flex:1 0 100%;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(n.text)+'</div></div>'});
+ c.innerHTML=h}
+function noteSend(i){var box=el(i<0?'gn':'on'),m=el(i<0?'gm':'nm'),t=box.value.trim();if(!t){m.innerHTML='<div class="msg er">اكتب الأول</div>';return}
+ var b=box.parentNode.querySelector('button.pri');if(b)b.disabled=true;m.innerHTML='<div style="font-size:13px;opacity:.8;padding:4px 2px">جاري الإرسال...</div>';
+ function end(){if(b)b.disabled=false}
+ run('noteAdd',[nOp(i),t],function(x){end();if(x.ok){box.value='';m.innerHTML='<div style="font-size:13px;color:#6fe3a5;padding:4px 2px">✓ اتبعت</div>';NL[i]=x.items||[];notesDraw(i)}else m.innerHTML='<div class="msg er">'+esc(x.msg||'ما اتبعتش')+'</div>'},function(e){end();m.innerHTML='<div class="msg er">ما اتبعتش: '+esc(e.message||e)+'</div>'})}
+function noteEditUi(i,k){var n=NL[i][k],v=prompt('عدّل الطلب',n.text);if(v===null||v.trim()===n.text)return;
+ run('noteEdit',[n.id,v.trim()],function(x){if(x.ok){NL[i]=x.items||[];notesDraw(i)}else{alert(x.msg||'ما اتعدّلش');notesLoad(i)}},function(e){alert('ما اتعدّلش: '+(e.message||e))})}
+function noteDelUi(i,k){var n=NL[i][k];if(!confirm('تحذف الطلب ده؟'))return;
+ run('noteDel',[n.id],function(x){if(x.ok){NL[i]=x.items||[];notesDraw(i)}else{alert(x.msg||'ما اتحذفش');notesLoad(i)}},function(e){alert('ما اتحذفش: '+(e.message||e))})}
 start();
 
 </script></body></html>
