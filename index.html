@@ -70,15 +70,15 @@ function attDraw(){var d=AD;el('sub').innerHTML='<b style="font-size:20px;color:
  h+='<input id="aq" placeholder="بحث بالاسم" oninput="attList2()"><div style="height:8px"></div><div id="al"></div>';el('app').innerHTML=h;attList2()}
 function attRow(i){var d=AD,w=d.workers[i],t=d.taken[w],pe=d.pend&&d.pend[w],q=(el('aq')?el('aq').value:'').trim();
  var pr=t&&t.s==='حاضر',ab=t&&t.s==='غايب',ot=t&&t.ot&&t.ot!=='0'?t.ot:'';
- var badge=pe?'<span style="font-size:12px;color:#ffb866">...جاري الحفظ</span>':(t?'<span style="font-size:12px;color:#6fe3a5">✓ '+(pr?'حاضر':'غايب')+(ot?' +'+esc(ot)+' س':'')+'</span>':'');
+ var lk=t&&t.p!==AP;var badge=lk?'<span style="font-size:12px;color:#ffb866">✓ اتسجلت النهارده على '+esc(t.p)+'</span>':pe?'<span style="font-size:12px;color:#ffb866">...جاري الحفظ</span>':(t?'<span style="font-size:12px;color:#6fe3a5">✓ '+(pr?'حاضر':'غايب')+(ot?' +'+esc(ot)+' س':'')+'</span>':'');
  return '<div class="wk" id="r'+i+'"'+(pe?' style="opacity:.6;pointer-events:none"':'')+'><b>'+esc(w)+'<br>'+badge+'</b>'+
-  '<input type="number" inputmode="decimal" min="0" max="12" id="ot'+i+'" placeholder="س" value="'+esc(ot)+'" title="أوفرتايم" onchange="attOt('+i+')" onkeydown="if(event.key===\'Enter\'){this.blur()}">'+
-  '<button class="s'+(pr?' p':'')+'" onclick="attMark('+i+',\'حاضر\')">حاضر</button><button class="s'+(ab?' a':'')+'" onclick="attMark('+i+',\'غايب\')">غايب</button>'+
+  '<input type="number" inputmode="decimal" min="0" max="12" id="ot'+i+'" placeholder="س" value="'+esc(ot)+'" title="أوفرتايم"'+(lk?' disabled':'')+' onchange="attOt('+i+')" onkeydown="if(event.key===\'Enter\'){this.blur()}">'+
+  (lk?'':'<button class="s'+(pr?' p':'')+'" onclick="attMark('+i+',\'حاضر\')">حاضر</button><button class="s'+(ab?' a':'')+'" onclick="attMark('+i+',\'غايب\')">غايب</button>')+
   (t?'<button class="s" onclick="attUndo('+i+')">تراجع</button>':'')+'</div>'}
-function attList2(){var d=AD,q=(el('aq')?el('aq').value:'').trim(),h='',hid=0,mine=0;d.pend=d.pend||{};
- d.workers.forEach(function(w,i){if(i===0)return;var t=d.taken[w];if(t&&t.by!==d.me){hid++;return}if(t)mine++;if(q&&w.indexOf(q)<0)return;h+=attRow(i)});
- el('al').innerHTML='<div class="card" style="padding:8px"><div style="font-size:13px;opacity:.8;margin-bottom:6px">الحضور بتاعي (المشرف)</div>'+attRow(0)+'</div><div class="msg ok" id="cnt">سجلت: '+mine+' - مع مشرفين تانيين: '+hid+'</div>'+h}
-function attCnt(){var d=AD,m=0,h=0;d.workers.forEach(function(w,i){if(i===0)return;var t=d.taken[w];if(t){if(t.by===d.me)m++;else h++}});var c=el('cnt');if(c)c.textContent='سجلت: '+m+' - مع مشرفين تانيين: '+h}
+function attList2(){var d=AD,q=(el('aq')?el('aq').value:'').trim(),h='',hid=0,mine=0,oth=0;d.pend=d.pend||{};
+ d.workers.forEach(function(w,i){if(i===0)return;var t=d.taken[w];if(t&&t.by!==d.me){hid++;return}if(t&&t.p!==AP){oth++;return}if(t)mine++;if(q&&w.indexOf(q)<0)return;h+=attRow(i)});
+ el('al').innerHTML='<div class="card" style="padding:8px"><div style="font-size:13px;opacity:.8;margin-bottom:6px">الحضور بتاعي (المشرف)</div>'+attRow(0)+'</div><div class="msg ok" id="cnt">سجلت: '+mine+' - مع مشرفين تانيين: '+hid+' - مسجلين على مشاريع تانية: '+oth+'</div>'+h}
+function attCnt(){var d=AD,m=0,h=0,o=0;d.workers.forEach(function(w,i){if(i===0)return;var t=d.taken[w];if(t){if(t.by!==d.me)h++;else if(t.p!==AP)o++;else m++}});var c=el('cnt');if(c)c.textContent='سجلت: '+m+' - مع مشرفين تانيين: '+h+' - مسجلين على مشاريع تانية: '+o}
 function attRedraw(i){var r=el('r'+i);if(r)r.outerHTML=attRow(i);attCnt()}
 function attSend(i,st,ot,prev){var d=AD,w=d.workers[i];d.pend=d.pend||{};d.pend[w]=1;d.taken[w]={p:AP,s:st,ot:String(st==='غايب'?0:ot),by:d.me};attRedraw(i);
  function fail(m){delete d.pend[w];if(prev)d.taken[w]=prev;else delete d.taken[w];attRedraw(i);alert(m)}
