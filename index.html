@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>Site Management</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>Site Management</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#eef2f7;color:#12263f;font-size:16px}
 .hd{background:#0f2f57;color:#fff;padding:16px;font-size:20px;font-weight:bold}.hd small{display:block;font-size:12px;font-weight:normal;opacity:.8;margin-top:2px}
@@ -56,15 +56,21 @@ function home(){CUR=null;el('sub').innerHTML='<b style="font-size:20px;color:#ff
  var h=ATT?'<button class="btn pri" onclick="attOpen()">الحضور (تجربة)</button>':'';OPS.forEach(function(n,i){h+='<button class="btn" onclick="openOp('+i+')">'+esc(n)+'</button>'});
  h+='<div class="card"><b>طلبات / ملاحظات عامة</b><div style="height:8px"></div><textarea id="gn" placeholder="اكتب اللي محتاجه (طلب واحد في كل رسالة)"></textarea><div style="height:8px"></div><button class="btn pri" onclick="sendNote(-1)">ابعت</button><div id="gm"></div></div>';
  el('app').innerHTML=h;if(ATT){el('gm').insertAdjacentHTML('afterend','<div id="gl"></div>');notesLoad(-1)}}
+var HS=0,LAST=Date.now();
+function goBack(){if(ATT&&HS){history.back()}else home()}
+function pushH(){if(ATT&&!HS){try{history.pushState({o:1},'');HS=1}catch(e){}}}
+window.addEventListener('popstate',function(){if(HS){HS=0;if(ATT)home()}});
+function refreshOp(){var i=CUR;if(i===null||!OP||opBusy())return;var n=OPS[i];run('getOp',[n],function(o){if(CUR!==i||!o.found||opBusy())return;if(ATT)cset('op:'+n,o);if(JSON.stringify(o)!==JSON.stringify(OP))draw(o)},function(){})}
+document.addEventListener('visibilitychange',function(){if(document.hidden||!ATT||!SHOWN)return;if(Date.now()-LAST<30000)return;LAST=Date.now();if(CUR===null&&el('gl')&&!el('gn').value)notesLoad(-1);else refreshOp()});
 function opBusy(){return (window.PEND||0)>0||el('ov')||(el('on')&&el('on').value)}
-function openOp(i){CUR=i;var n=OPS[i],c=ATT?cget('op:'+n):null,cached=!!(c&&c.found);
+function openOp(i){CUR=i;pushH();var n=OPS[i],c=ATT?cget('op:'+n):null,cached=!!(c&&c.found);
  if(cached){draw(c);RF(1)}else el('app').innerHTML='جاري التحميل...';
- run('getOp',[n],function(o){RF(0);if(CUR!==i)return;if(!o.found){el('app').innerHTML='<span class="bk" onclick="home()">رجوع</span><div class="msg er">العملية مش موجودة</div>';return}
+ run('getOp',[n],function(o){RF(0);if(CUR!==i)return;if(!o.found){el('app').innerHTML='<span class="bk" onclick="goBack()">رجوع</span><div class="msg er">العملية مش موجودة</div>';return}
   if(ATT)cset('op:'+n,o);
   if(cached&&(JSON.stringify(c)===JSON.stringify(o)||opBusy()))return;draw(o)},cached?function(){RF(0)}:undefined)}
 var OP=null,ATT=false,AD=null,AP='';
 function draw(o){OP=o;el('sub').innerHTML='<b style="font-size:16px;color:#cfe0f5">'+esc(SUP)+'</b><br><span style="font-size:20px;font-weight:bold;color:#fff">'+esc(o.name)+'</span>';
- var h='<span class="bk" onclick="home()">رجوع</span><div class="tw"><table><tr><th class="c1">الكود</th>'+o.stages.map(function(s){return '<th>'+esc(s)+'</th>'}).join('')+'</tr>';
+ var h='<span class="bk" onclick="goBack()">رجوع</span><div class="tw"><table><tr><th class="c1">الكود</th>'+o.stages.map(function(s){return '<th>'+esc(s)+'</th>'}).join('')+'</tr>';
  o.rows.forEach(function(r,ri){h+='<tr><td class="c1'+(ATT&&r.note?' hn':'')+'">'+esc(r.code)+'<br><button class="nb'+(r.note?' has':' em')+'" id="n'+ri+'" onclick="editNote('+ri+')">'+(r.note?'📝 ✎':'📝 ملاحظة')+'</button></td>'+r.cells.map(function(c,si){if(o.na[si])return '<td><div class="cell na"></div></td>';return '<td><button class="cell'+(c?' g':'')+'" id="c'+ri+'_'+si+'" onclick="tick('+ri+','+si+')">'+(c?'✓':'')+'</button></td>'}).join('')+'</tr>'});
  h+='</table></div><div class="card"><b>طلبات / ملاحظات على العملية دي</b><div style="height:8px"></div><textarea id="on" placeholder="اكتب الطلب أو الملاحظة"></textarea><div style="height:8px"></div><button class="btn pri" onclick="sendNote('+CUR+')">ابعت</button><div id="nm"></div></div>';
  el('app').innerHTML=h;if(ATT){el('nm').insertAdjacentHTML('afterend','<div id="ol"></div>');notesLoad(CUR)}}
@@ -81,9 +87,9 @@ function tick(ri,si){var r=OP.rows[ri],v=!r.cells[si];if(!v&&!confirm('تلغي 
  run('setTick2',[r.row,OP.ci,OP.cols[si],r.code,v],function(x){window.PEND--;if(x.ok){bt.style.opacity=1;if(ATT)cset('op:'+OP.name,OP)}else{paint(!v);alert(x.msg||'ما اتحفظش')}},function(e){window.PEND--;paint(!v);alert('ما اتحفظش: '+(e.message||e))})}
 function sendNote(i){if(ATT){noteSend(i);return}var box=el(i<0?'gn':'on'),m=el(i<0?'gm':'nm'),t=box.value.trim();if(!t){m.innerHTML='<div class="msg er">اكتب الأول</div>';return}
  m.innerHTML='جاري الإرسال...';run('addNote',[i<0?'':OPS[i],t],function(x){if(x.ok){box.value='';m.innerHTML='<div class="msg ok">اتبعت</div>'}else m.innerHTML='<div class="msg er">'+esc(x.msg||'ما اتبعتش')+'</div>'},function(e){m.innerHTML='<div class="msg er">ما اتبعتش: '+esc(e.message||e)+'</div>'})}
-function attOpen(){if(!ATT)return;el('app').innerHTML='جاري التحميل...';run('attList',[],function(d){AD=d;AD.workers.unshift(d.me);if(!AP||d.projects.concat(['صيانة']).indexOf(AP)<0)AP='';attDraw()})}
+function attOpen(){if(!ATT)return;pushH();el('app').innerHTML='جاري التحميل...';run('attList',[],function(d){AD=d;AD.workers.unshift(d.me);if(!AP||d.projects.concat(['صيانة']).indexOf(AP)<0)AP='';attDraw()})}
 function attDraw(){var d=AD;el('sub').innerHTML='<b style="font-size:20px;color:#fff">الحضور (تجربة)</b><br>'+esc(d.me)+' - '+esc(d.date);
- var h='<span class="bk" onclick="home()">رجوع</span><select id="ap" onchange="AP=this.value;attDraw()"><option value="">اختار المشروع</option>'+d.projects.concat(['صيانة']).map(function(p){return '<option'+(p===AP?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select>';
+ var h='<span class="bk" onclick="goBack()">رجوع</span><select id="ap" onchange="AP=this.value;attDraw()"><option value="">اختار المشروع</option>'+d.projects.concat(['صيانة']).map(function(p){return '<option'+(p===AP?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select>';
  if(!AP){h+='<div class="msg">اختار المشروع الأول</div>';el('app').innerHTML=h;return}
  h+='<input id="aq" placeholder="بحث بالاسم" oninput="attList2()"><div style="height:8px"></div><div id="al"></div>';el('app').innerHTML=h;attList2()}
 function attRow(i){var d=AD,w=d.workers[i],t=d.taken[w],pe=d.pend&&d.pend[w],q=(el('aq')?el('aq').value:'').trim();
