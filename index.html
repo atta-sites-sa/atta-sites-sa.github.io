@@ -68,17 +68,24 @@ function attDraw(){var d=AD;el('sub').innerHTML='<b style="font-size:20px;color:
  var h='<span class="bk" onclick="home()">رجوع</span><select id="ap" onchange="AP=this.value;attDraw()"><option value="">اختار المشروع</option>'+d.projects.map(function(p){return '<option'+(p===AP?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select>';
  if(!AP){h+='<div class="msg">اختار المشروع الأول</div>';el('app').innerHTML=h;return}
  h+='<input id="aq" placeholder="بحث بالاسم" oninput="attList2()"><div style="height:8px"></div><div id="al"></div>';el('app').innerHTML=h;attList2()}
-function attList2(){var d=AD,q=(el('aq')?el('aq').value:'').trim(),h='',hid=0,mine=0;
- d.workers.forEach(function(w,i){var t=d.taken[w];if(t&&t.by!==d.me){hid++;return}if(q&&w.indexOf(q)<0)return;
-  var pr=t&&t.s==='حاضر',ab=t&&t.s==='غايب';if(t)mine++;
-  h+='<div class="wk"><b>'+esc(w)+'</b>'+(t?'<span style="font-size:12px;opacity:.8">'+esc(t.p===AP?'':t.p)+'</span>':'')+
-  '<input type="number" min="0" max="12" id="ot'+i+'" placeholder="س" value="'+(t&&t.ot&&t.ot!=='0'?esc(t.ot):'')+'" title="أوفرتايم">'+
+function attRow(i){var d=AD,w=d.workers[i],t=d.taken[w],pe=d.pend&&d.pend[w],q=(el('aq')?el('aq').value:'').trim();
+ var pr=t&&t.s==='حاضر',ab=t&&t.s==='غايب',ot=t&&t.ot&&t.ot!=='0'?t.ot:'';
+ var badge=pe?'<span style="font-size:12px;color:#ffb866">...جاري الحفظ</span>':(t?'<span style="font-size:12px;color:#6fe3a5">✓ '+(pr?'حاضر':'غايب')+(ot?' +'+esc(ot)+' س':'')+'</span>':'');
+ return '<div class="wk" id="r'+i+'"'+(pe?' style="opacity:.6;pointer-events:none"':'')+'><b>'+esc(w)+'<br>'+badge+'</b>'+
+  '<input type="number" inputmode="decimal" min="0" max="12" id="ot'+i+'" placeholder="س" value="'+esc(ot)+'" title="أوفرتايم" onchange="attOt('+i+')" onkeydown="if(event.key===\'Enter\'){this.blur()}">'+
   '<button class="s'+(pr?' p':'')+'" onclick="attMark('+i+',\'حاضر\')">حاضر</button><button class="s'+(ab?' a':'')+'" onclick="attMark('+i+',\'غايب\')">غايب</button>'+
-  (t?'<button class="s" onclick="attUndo('+i+')">تراجع</button>':'')+'</div>'});
- el('al').innerHTML='<div class="msg ok">سجلت: '+mine+' - مع مشرفين تانيين: '+hid+'</div>'+h}
-function attMark(i,st){var w=AD.workers[i],ot=(el('ot'+i)||{}).value||0;
- run('attSet',[AP,w,st,ot],function(x){if(x.ok){AD.taken[w]={p:AP,s:st,ot:String(st==='غايب'?0:ot),by:AD.me};attList2()}else{alert(x.msg||'ما اتحفظش');attOpen()}},function(e){alert('ما اتحفظش: '+(e.message||e))})}
-function attUndo(i){var w=AD.workers[i];run('attClear',[w],function(x){if(x.ok){delete AD.taken[w];attList2()}else alert(x.msg||'ما اتلغاش')},function(e){alert('ما اتلغاش: '+(e.message||e))})}
+  (t?'<button class="s" onclick="attUndo('+i+')">تراجع</button>':'')+'</div>'}
+function attList2(){var d=AD,q=(el('aq')?el('aq').value:'').trim(),h='',hid=0,mine=0;d.pend=d.pend||{};
+ d.workers.forEach(function(w,i){var t=d.taken[w];if(t&&t.by!==d.me){hid++;return}if(t)mine++;if(q&&w.indexOf(q)<0)return;h+=attRow(i)});
+ el('al').innerHTML='<div class="msg ok" id="cnt">سجلت: '+mine+' - مع مشرفين تانيين: '+hid+'</div>'+h}
+function attCnt(){var d=AD,m=0,h=0;d.workers.forEach(function(w){var t=d.taken[w];if(t){if(t.by===d.me)m++;else h++}});var c=el('cnt');if(c)c.textContent='سجلت: '+m+' - مع مشرفين تانيين: '+h}
+function attRedraw(i){var r=el('r'+i);if(r)r.outerHTML=attRow(i);attCnt()}
+function attSend(i,st,ot,prev){var d=AD,w=d.workers[i];d.pend=d.pend||{};d.pend[w]=1;d.taken[w]={p:AP,s:st,ot:String(st==='غايب'?0:ot),by:d.me};attRedraw(i);
+ function fail(m){delete d.pend[w];if(prev)d.taken[w]=prev;else delete d.taken[w];attRedraw(i);alert(m)}
+ run('attSet',[AP,w,st,ot],function(x){if(x.ok){delete d.pend[w];attRedraw(i)}else{fail(x.msg||'ما اتحفظش');attOpen()}},function(e){fail('ما اتحفظش: '+(e.message||e))})}
+function attMark(i,st){var w=AD.workers[i],ot=Number((el('ot'+i)||{}).value)||0;if(ot<0||ot>12){alert('الأوفرتايم من 0 لـ 12 ساعة');return}attSend(i,st,ot,AD.taken[w])}
+function attOt(i){var w=AD.workers[i],t=AD.taken[w],ot=Number((el('ot'+i)||{}).value)||0;if(ot<0||ot>12){alert('الأوفرتايم من 0 لـ 12 ساعة');return}attSend(i,'حاضر',ot,t)}
+function attUndo(i){var d=AD,w=d.workers[i],prev=d.taken[w];d.pend=d.pend||{};d.pend[w]=1;attRedraw(i);run('attClear',[w],function(x){delete d.pend[w];if(x.ok){delete d.taken[w]}else alert(x.msg||'ما اتلغاش');attRedraw(i)},function(e){delete d.pend[w];attRedraw(i);alert('ما اتلغاش: '+(e.message||e))})}
 start();
 
 </script></body></html>
