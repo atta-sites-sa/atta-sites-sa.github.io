@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صيانة المواقع</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#eef2f7;color:#12263f;font-size:16px}
+.hd{background:#0f2f57;color:#fff;padding:14px;font-size:19px;font-weight:bold}.hd small{display:block;font-size:12px;font-weight:normal;opacity:.85;margin-top:2px}
+.w{padding:10px;max-width:860px;margin:0 auto}
+.card{background:#fff;border:1px solid #cfd8e3;border-radius:12px;padding:12px;margin:0 0 10px}
+.msg{padding:8px;border-radius:10px;margin:6px 0;font-size:14px}.ok{background:#e4f6ec;color:#12874a}.er{background:#fdeaea;color:#c0392b}
+input{width:100%;border:1px solid #cfd8e3;border-radius:10px;padding:10px;font-size:15px;font-family:inherit}
+.pri{background:#0f2f57;color:#fff;border:0;border-radius:10px;padding:12px;width:100%;font-size:16px;cursor:pointer}
+table{border-collapse:collapse;width:100%;background:#fff}
+th{background:#0f2f57;color:#fff;padding:8px 6px;font-size:13px;white-space:nowrap}
+td{padding:6px;border:1px solid #e1e8f0;font-size:13.5px;vertical-align:top}
+tr:nth-child(even) td{background:#f7fafd}
+.tw{overflow-x:auto;background:#fff;border:1px solid #cfd8e3;border-radius:12px}
+.din{width:130px;padding:7px;font-size:13.5px}
+.st{border:1px solid #cfd8e3;background:#f6f8fb;border-radius:8px;padding:6px 8px;font-size:13px;cursor:pointer;margin:0 0 4px;display:inline-block}
+.st.on-tm{background:#1fa463;border-color:#1fa463;color:#fff;font-weight:bold}
+.st.on-mt{background:#d64545;border-color:#d64545;color:#fff;font-weight:bold}
+.st.on-wt{background:#e8a13a;border-color:#e8a13a;color:#fff;font-weight:bold}
+.sv{background:#0f2f57;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;white:nowrap}
+.sv:disabled{opacity:.5}
+.dim{color:#5a6b85;font-size:12px}
+</style></head><body>
+<div class="hd">صيانة المواقع<small>جدول طلبات الصيانة — تاريخ الزيارة، تاريخ الصيانة، والموقف</small></div>
+<div class="w"><div id="app">جاري التحميل...</div></div>
+<script>
+var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec";
+var T=(location.search.match(/[?&]t=([A-Za-z0-9]+)/)||[])[1]||'';
+function rnd(){var a='abcdefghijklmnopqrstuvwxyz0123456789',s='';for(var i=0;i<20;i++)s+=a.charAt(Math.floor(Math.random()*a.length));return s}
+function dev(){try{var d=localStorage.getItem('dv');if(!d){d=rnd();localStorage.setItem('dv',d)}return d}catch(e){return window.__d||(window.__d=rnd())}}
+function el(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function call(fn,args,ok,bad){fetch(EXEC+'?api='+fn+'&t='+encodeURIComponent(T)+'&d='+encodeURIComponent(dev())+'&a='+encodeURIComponent(JSON.stringify(args||[])),{credentials:'omit'}).then(function(r){return r.json()}).then(function(j){if(j.err)(bad||alert)(j.err);else ok(j.r)}).catch(function(){(bad||alert)('مفيش اتصال، جرب تاني')})}
+function start(){if(!T){el('app').innerHTML='<div class="card"><div class="msg er">الرابط ناقص. اطلب رابط جديد.</div></div>';return}
+ call('maintUserStart',[],function(r){if(r.need){pinScreen(r.msg||'')}else draw(r.rows||[])},function(m){el('app').innerHTML='<div class="card"><div class="msg er">'+esc(m)+'</div></div>'})}
+function pinScreen(m){el('app').innerHTML='<div class="card"><b>اكتب الكود اللي اتبعتلك</b><div style="height:8px"></div><input id="pin" type="tel" inputmode="numeric" maxlength="10" placeholder="الكود"><div style="height:10px"></div><button class="pri" onclick="sendPin()">دخول</button><div id="pm">'+(m?'<div class="msg er">'+esc(m)+'</div>':'')+'</div></div>';var i=el('pin');if(i)i.focus()}
+function sendPin(){var p=el('pin').value.trim();call('auth',[p],function(r){if(r.ok)start();else el('pm').innerHTML='<div class="msg er">'+esc(r.msg)+'</div>'},function(m){el('pm').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function stBtn(row,st,cur){var cls=st==='تم'?'on-tm':(st==='ما تمش'?'on-mt':'on-wt');return '<button class="st'+(cur===st?' '+cls:'')+'" onclick="setSt('+row+',\''+st+'\')">'+st+'</button>'}
+function draw(rows){
+ if(!rows.length){el('app').innerHTML='<div class="card"><div class="msg ok">مفيش طلبات صيانة مسجلة لسه.</div></div>';return}
+ var h='<div class="tw"><table><tr><th>الموقع</th><th>تاريخ الطلب</th><th>الطلب بواسطة</th><th>الأغراض المطلوبة</th><th>تاريخ الزيارة</th><th>تاريخ الصيانة</th><th>الموقف العام</th><th></th></tr>';
+ rows.forEach(function(r){
+  h+='<tr><td><b>'+esc(r.site)+'</b>'+(r.visitBy?'<div class="dim">الصيانة: '+esc(r.visitBy)+'</div>':'')+'</td>'
+   +'<td>'+esc(r.reqDate)+'</td><td>'+esc(r.reqBy)+'</td><td>'+esc(r.items)+'</td>'
+   +'<td><input class="din" type="date" id="v'+r.row+'" value="'+esc(r.visit)+'"></td>'
+   +'<td><input class="din" type="date" id="d'+r.row+'" value="'+esc(r.doneDate)+'"></td>'
+   +'<td id="s'+r.row+'">'+stBtn(r.row,'تم',r.status)+stBtn(r.row,'ما تمش',r.status)+stBtn(r.row,'وايتنج',r.status)+'</td>'
+   +'<td><button class="sv" id="b'+r.row+'" onclick="saveRow('+r.row+')">حفظ</button><div class="dim" id="m'+r.row+'"></div></td></tr>'});
+ h+='</table></div>';
+ el('app').innerHTML=h;window.__rows=rows}
+function setSt(row,st){var r=(window.__rows||[]).find(function(x){return x.row===row});if(!r)return;r.status=st;
+ el('s'+row).innerHTML=stBtn(row,'تم',st)+stBtn(row,'ما تمش',st)+stBtn(row,'وايتنج',st)}
+function saveRow(row){var r=(window.__rows||[]).find(function(x){return x.row===row});if(!r)return;
+ var b=el('b'+row),m=el('m'+row);b.disabled=true;m.textContent='جاري الحفظ...';
+ var v=el('v'+row).value,dn=el('d'+row).value;
+ var seq=[];
+ if(v!==r.visit)seq.push(['visit',v]);if(dn!==r.doneDate)seq.push(['done',dn]);if(r.status!==r.status0)seq.push(['status',r.status]);
+ if(!seq.length){b.disabled=false;m.textContent='مفيش تغيير';return}
+ var i=0;function next(){if(i>=seq.length){r.visit=v;r.doneDate=dn;r.status0=r.status;b.disabled=false;m.textContent='اتحفظ ✓';return}
+  var f=seq[i];call('maintUserSet',[row,f[0],f[1]],function(x){if(x.ok){i++;next()}else{b.disabled=false;m.textContent=x.msg||'ما اتحفظش'}},function(e){b.disabled=false;m.textContent='مفيش اتصال'})}
+ next()}
+start();
+</script></body></html>
