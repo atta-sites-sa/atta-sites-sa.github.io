@@ -61,6 +61,7 @@ td.ra{color:#ff9a9a;background:rgba(192,57,43,.32)!important;font-weight:700}
 var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec";
 var BASE="https://atta-sites-sa.github.io/";
 var K=(new URLSearchParams(location.search).get("k")||"").replace(/[^A-Za-z0-9]/g,"");
+var PAGEVER=34,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?k='+K+'&v='+ver);return true}return false}
 var DATA=[],FRESH={},S=(function(){try{return sessionStorage.getItem('as')||''}catch(e){return ''}})();
 function setS(v){S=v;try{if(v)sessionStorage.setItem('as',v);else sessionStorage.removeItem('as')}catch(e){}}
 function el(i){return document.getElementById(i)}
@@ -104,7 +105,7 @@ function fb(s,d){var a=document.createElement('textarea');a.value=s;document.bod
 // الحضور والتقارير اتنقلوا للتطبيق الأصلي (Resources). هنا كروت الوصول فقط.
 var MNT=null,MNTPIN='',ATTSLOTS=null,ATTNEWPIN={};
 function load(){if(!DATA.length)ov(1);call('adm_list',[],function(r){DATA=r;loadMnt()},function(m){ov(0);if(m=='LOGIN'){loginScreen('')}else el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
-function loadMnt(){call('adm_maintUserGet',[],function(r){MNT=r;loadSlots()},function(m){MNT=null;loadSlots()})}
+function loadMnt(){call('adm_maintUserGet',[],function(r){if(verChk(r.ver))return;MNT=r;loadSlots()},function(m){MNT=null;loadSlots()})}
 function loadSlots(){call('adm_attSupList',[],function(r){ATTSLOTS=(r&&r.slots)||[];ov(0);draw()},function(m){ATTSLOTS=[];ov(0);draw()})}
 function mntCardHtml(){
  var h='<div class="card"><span class="nm">الصيانة</span> <small>— يوزر جدول الصيانة بس: يشوف طلبات الصيانة ويعبّي التواريخ والموقف، من غير تقارير ولا مواقع ولا مستخلصات</small><div style="height:8px"></div>';
@@ -114,7 +115,7 @@ function mntCardHtml(){
   h+=(MNT.paused?'<span class="st s-paused">⏸ متوقف مؤقتًا</span>':'<span class="st s-bound">شغال</span>')
    +(MNT.dev?' <small>مربوط بجهاز</small>':' <small>لسه ما اتفتحش</small>')
    +'<div class="box" style="margin-top:6px"><span style="direction:ltr;unicode-bidi:embed">'+lk+'</span>'
-   +(MNTPIN?'<br>الكود: <b style="font-size:17px">'+MNTPIN+'</b> <small>(بيظهر هنا مرة واحدة بس دلوقتي — سجّله)</small>':'<br><small>الكود اتعرض وقت الإنشاء بس.</small>')+'</div>'
+   +(MNTPIN?'<br>الكود: <b style="font-size:17px">'+MNTPIN+'</b> <small>(سجّله)</small>':(MNT.pin?'<br>الكود: <b style="font-size:17px">'+esc(MNT.pin)+'</b>':'<br><small>مفيش كود متسجّل.</small>'))+'</div>'
    +'<div style="height:6px"></div>'
    +'<button class="btn pri" onclick="mntCp(this)">نسخ الرسالة (رابط + كود)</button> '
    +'<button class="btn" onclick="mntNew()">رابط جديد وكود جديد</button> '
@@ -123,7 +124,7 @@ function mntCardHtml(){
  }
  return h+'<div id="mmnt"></div></div>'}
 function mntLink(){return MNT&&MNT.exists?BASE+'maint.html?t='+MNT.t:''}
-function mntCp(btn){var s='رابط جدول الصيانة: '+mntLink()+(MNTPIN?'\nالكود: '+MNTPIN:'');
+function mntCp(btn){var s='رابط جدول الصيانة: '+mntLink()+((MNTPIN||(MNT&&MNT.pin))?'\nالكود: '+(MNTPIN||MNT.pin):'');
  function done(){el('mmnt').innerHTML='<div class="msg ok">اتنسخ</div>'}
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(done,function(){fb(s,done)})}else fb(s,done)}
 function mntNew(){var q=(MNT&&MNT.exists)?'هيتعمل رابط جديد ليوزر الصيانة وأي رابط قديم هيتوقف. تكمل؟':'هيتعمل رابط وكود ليوزر الصيانة. تكمل؟';if(!confirm(q))return;el('mmnt').innerHTML='جاري التنفيذ...';
