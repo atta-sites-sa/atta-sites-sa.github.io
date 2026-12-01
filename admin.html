@@ -61,7 +61,7 @@ td.ra{color:#ff9a9a;background:rgba(192,57,43,.32)!important;font-weight:700}
 var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec";
 var BASE="https://atta-sites-sa.github.io/";
 var K=(new URLSearchParams(location.search).get("k")||"").replace(/[^A-Za-z0-9]/g,"");
-var MNTVIEW=0;var PAGEVER=37,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?k='+K+'&v='+ver);return true}return false}
+var MNTVIEW=0;var PAGEVER=38,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?k='+K+'&v='+ver);return true}return false}
 var DATA=[],FRESH={},S=(function(){try{return sessionStorage.getItem('as')||''}catch(e){return ''}})();
 function setS(v){S=v;try{if(v)sessionStorage.setItem('as',v);else sessionStorage.removeItem('as')}catch(e){}}
 function el(i){return document.getElementById(i)}
@@ -74,7 +74,7 @@ function doLogin(){var v=el('pw').value;if(!v)return;el('pgo').disabled=true;el(
 function link(t){return BASE+'?t='+t}
 function when(ms){if(!ms)return '';var d=new Date(ms);return d.toLocaleString('ar-EG')}
 function ago(ms){var m=Math.floor((Date.now()-ms)/60000);if(m<1)return 'دلوقتي';if(m<60)return 'من '+m+' دقيقة';var h=Math.floor(m/60);if(h<24)return 'من '+h+' ساعة';return 'من '+Math.floor(h/24)+' يوم'}
-function draw(){var h='<div class="msg ok" style="background:#1a2a41;color:#9fb0c6;border:1px solid #2d4260">أي تاب مشرف جديد في الشيت بيظهر هنا لوحده.</div>';
+function draw(){if(MNTVIEW)return;var h='<div class="msg ok" style="background:#1a2a41;color:#9fb0c6;border:1px solid #2d4260">أي تاب مشرف جديد في الشيت بيظهر هنا لوحده.</div>';
  DATA.forEach(function(x,i){var f=FRESH[x.sup];var t=f?f.t:x.t,pin=f?f.pin:x.pin;
   var stt={none:'مفيش رابط',unbound:'لسه ما اتفتحش',bound:'مربوط بجهاز',locked:'الكود اتقفل'}[x.status];
   h+='<div class="card"><span class="nm">'+esc(x.sup)+'</span><span class="st s-'+x.status+'">'+stt+'</span>'+(x.paused?'<span class="st s-paused">⏸ متوقف مؤقتًا</span>':'');
@@ -139,9 +139,13 @@ function drawMaint(r){
  if(!r||!r.found){h+='<div class="msg er">تاب الصيانة مش موجود</div>'}
  else if(!r.rows.length){h+='<small>مفيش طلبات لسه.</small>'}
  else{
-  h+='<div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:100%"><tr><th>الموقع</th><th>تاريخ الطلب</th><th>الطلب من</th><th>الزيارة</th><th>موجّه لـ</th><th>الأغراض المطلوبة</th><th>تاريخ الصيانة</th><th>الموقف</th></tr>';
-  r.rows.forEach(function(x){var st=x.status||'';var sc=st=='تم'?'#12874a':(st=='ما تمش'?'#c0392b':'#b8860b');
-   h+='<tr><td style="font-weight:bold">'+esc(x.site)+'</td><td>'+esc(x.reqDate)+'</td><td>'+esc(x.reqBy)+'</td><td>'+esc(x.visit)+'</td><td>'+esc(x.visitBy||'بسام (افتراضي)')+'</td><td style="white-space:normal;min-width:140px">'+esc(x.items)+'</td><td>'+esc(x.doneDate)+'</td><td style="color:'+sc+';font-weight:bold">'+esc(st)+'</td></tr>'});
+  h+='<div style="overflow-x:auto;border:1px solid #3a5273;border-radius:12px;background:#0f1f38"><table style="border-collapse:collapse;width:100%;min-width:680px;font-size:15px"><tr>';
+  ['الموقع','تاريخ الطلب','الطلب من','الزيارة','موجّه لـ','الأغراض المطلوبة','تاريخ الصيانة','الموقف'].forEach(function(t){h+='<th style="background:#1f4e79 !important;color:#fff !important;padding:10px 8px;font-size:14px;border:1px solid #3a5273;white-space:normal">'+t+'</th>'});
+  h+='</tr>';
+  r.rows.forEach(function(x,ri){var st=x.status||'';var sc=st=='تم'?'#12874a':(st=='ما تمش'?'#c0392b':'#b8860b');
+   var bg=ri%2?'#14294a':'#0f1f38';
+   var td='padding:10px 8px;border:1px solid #2d4260;vertical-align:top;white-space:normal;line-height:1.6;background:'+bg+' !important;color:#e6edf7';
+   h+='<tr><td style="'+td+';font-weight:bold">'+esc(x.site)+'</td><td style="'+td+';white-space:nowrap">'+esc(x.reqDate)+'</td><td style="'+td+'">'+esc(x.reqBy)+'</td><td style="'+td+';white-space:nowrap">'+esc(x.visit)+'</td><td style="'+td+'">'+esc(x.visitBy||'بسام (افتراضي)')+'</td><td style="'+td+';min-width:160px">'+esc(x.items)+'</td><td style="'+td+';white-space:nowrap">'+esc(x.doneDate)+'</td><td style="'+td+';text-align:center"><span style="display:inline-block;background:'+sc+' !important;color:#fff !important;border-radius:999px;padding:4px 12px;font-weight:bold;white-space:nowrap">'+esc(st)+'</span></td></tr>'});
   h+='</table></div>'}
  h+='</div><div class="card"><span class="nm">إضافة طلب صيانة</span> <small>— الموقع هو الإجباري بس</small><div style="height:8px"></div>'
   +'<input id="mns" placeholder="الموقع / رقم الموقع *">'
