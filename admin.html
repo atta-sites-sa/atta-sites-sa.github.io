@@ -49,13 +49,14 @@ function el(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function call(fn,args,ok,bad){fetch(EXEC+'?api='+fn+'&k='+encodeURIComponent(K)+'&s='+encodeURIComponent(S)+'&a='+encodeURIComponent(JSON.stringify(args||[])),{credentials:'omit'}).then(function(r){return r.json()}).then(function(j){if(j.err)bad(j.err);else ok(j.r)}).catch(function(){bad('مفيش اتصال، جرب تاني')})}
 function ov(on){el('ov').style.display=on?'flex':'none'}
+function doBackup(){var m=el('bkm');m.innerHTML='جاري الحفظ...';call('adm_backup',[],function(nm){m.innerHTML='<div class="msg ok">اتحفظت: '+esc(nm)+'</div>'},function(e){m.innerHTML='<div class="msg er">'+esc(e)+'</div>'})}
 function load(){if(!DATA.length)ov(1);call('adm_list',[],function(r){DATA=r;ov(0);draw()},function(m){ov(0);if(m=='LOGIN'){loginScreen('')}else el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
 function loginScreen(msg){setS('');el('app').innerHTML='<div class="card"><b style="display:block;text-align:center;font-size:20px">Password</b><div style="height:8px"></div><input id="pw" type="password" autocomplete="current-password" placeholder="Password" style="text-align:center"><div style="height:10px"></div><button class="btn pri" style="width:100%" id="pgo" onclick="doLogin()">Login</button><div id="pm">'+(msg?'<div class="msg er">'+esc(msg)+'</div>':'')+'</div></div>';var i=el('pw');i.focus();i.onkeydown=function(e){if(e.key=='Enter')doLogin()}}
 function doLogin(){var v=el('pw').value;if(!v)return;el('pgo').disabled=true;el('pm').innerHTML='جاري التحقق...';call('adm_login',[v],function(r){setS(r.s);load()},function(m){loginScreen(m)})}
 function link(t){return BASE+'?t='+t}
 function when(ms){if(!ms)return '';var d=new Date(ms);return d.toLocaleString('ar-EG')}
 function ago(ms){var m=Math.floor((Date.now()-ms)/60000);if(m<1)return 'دلوقتي';if(m<60)return 'من '+m+' دقيقة';var h=Math.floor(m/60);if(h<24)return 'من '+h+' ساعة';return 'من '+Math.floor(h/24)+' يوم'}
-function draw(){var h=nav()+'<div class="msg ok" style="background:#1a2a41;color:#9fb0c6;border:1px solid #2d4260">أي تاب مشرف جديد في الشيت بيظهر هنا لوحده.</div>';
+function draw(){var h=nav()+'<div class="card"><b>النسخ الاحتياطي</b><div style="height:8px"></div><button class="btn pri" onclick="doBackup()">احفظ نسخة الآن</button><div id="bkm"></div></div><div class="msg ok" style="background:#1a2a41;color:#9fb0c6;border:1px solid #2d4260">أي تاب مشرف جديد في الشيت بيظهر هنا لوحده.</div>';
  DATA.forEach(function(x,i){var f=FRESH[x.sup];var t=f?f.t:x.t,pin=f?f.pin:x.pin;
   var stt={none:'مفيش رابط',unbound:'لسه ما اتفتحش',bound:'مربوط بجهاز',locked:'الكود اتقفل'}[x.status];
   h+='<div class="card"><span class="nm">'+esc(x.sup)+'</span><span class="st s-'+x.status+'">'+stt+'</span>'+(x.paused?'<span class="st s-paused">⏸ متوقف مؤقتًا</span>':'');
