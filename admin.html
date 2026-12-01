@@ -61,7 +61,7 @@ td.ra{color:#ff9a9a;background:rgba(192,57,43,.32)!important;font-weight:700}
 var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec";
 var BASE="https://atta-sites-sa.github.io/";
 var K=(new URLSearchParams(location.search).get("k")||"").replace(/[^A-Za-z0-9]/g,"");
-var PAGEVER=35,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?k='+K+'&v='+ver);return true}return false}
+var PAGEVER=36,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?k='+K+'&v='+ver);return true}return false}
 var DATA=[],FRESH={},S=(function(){try{return sessionStorage.getItem('as')||''}catch(e){return ''}})();
 function setS(v){S=v;try{if(v)sessionStorage.setItem('as',v);else sessionStorage.removeItem('as')}catch(e){}}
 function el(i){return document.getElementById(i)}
@@ -108,7 +108,7 @@ function load(){if(!DATA.length)ov(1);call('adm_list',[],function(r){DATA=r;load
 function loadMnt(){call('adm_maintUserGet',[],function(r){if(verChk(r.ver))return;MNT=r;loadSlots()},function(m){MNT=null;loadSlots()})}
 function loadSlots(){call('adm_attSupList',[],function(r){ATTSLOTS=(r&&r.slots)||[];ov(0);draw()},function(m){ATTSLOTS=[];ov(0);draw()})}
 function mntCardHtml(){
- var h='<div class="card"><span class="nm">الصيانة</span> <small>— يوزر جدول الصيانة بس: يشوف طلبات الصيانة ويعبّي التواريخ والموقف، من غير تقارير ولا مواقع ولا مستخلصات</small><div style="height:8px"></div>';
+ var h='<div class="card"><span class="nm">الصيانة</span> <small>— يوزر جدول الصيانة بس: يشوف طلبات الصيانة ويعبّي التواريخ والموقف، من غير تقارير ولا مواقع ولا مستخلصات</small><div style="height:8px"></div>';h+='<button class="btn pri" onclick="openMaintPanel()">📋 جدول الصيانة وطلب جديد</button><div style="height:6px"></div>';
  if(!MNT||!MNT.exists){h+='<small>مفيش رابط لسه.</small><div style="height:6px"></div><button class="btn pri" onclick="mntNew()">اعمل رابط وكود</button>'}
  else{
   var lk=BASE+'maint.html?t='+MNT.t;
@@ -131,6 +131,33 @@ function mntNew(){var q=(MNT&&MNT.exists)?'هيتعمل رابط جديد ليو
  call('adm_maintUserNew',[],function(r){if(r&&r.ok){MNTPIN=r.pin||'';load()}else el('mmnt').innerHTML='<div class="msg er">'+esc((r&&r.msg)||'حصل خطأ')+'</div>'},function(m){el('mmnt').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
 function mntPause(on){if(!confirm(on?'رابط يوزر الصيانة هيتوقف مؤقتًا. تكمل؟':'رابط يوزر الصيانة هيشتغل تاني. تكمل؟'))return;el('mmnt').innerHTML='جاري التنفيذ...';
  call('adm_maintUserPause',[on],function(r){load()},function(m){el('mmnt').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+var MNTSUPS=[['BASSAM','بسام علي صالح المطري'],['SOBHY','احمد صبحي'],['ASHOUR','عاشور ممدوح'],['IBRAHIM','ابراهيم احمد محمد محمود'],['HAMADA','حمادة عطيه عبد الهادى'],['Ali','على السنوسى'],['OTHER','نوشاد باشير كوتي']];
+function openMaintPanel(){el('app').innerHTML='<div class="ld"><div class="sp"></div>جاري التحميل...</div>';
+ call('adm_maintReport',[],function(r){drawMaint(r)},function(m){el('app').innerHTML='<button class="btn" onclick="load()">رجوع</button><div class="msg er">'+esc(m)+'</div>'})}
+function drawMaint(r){
+ var h='<button class="btn" onclick="load()">رجوع</button><div class="card"><span class="nm">جدول الصيانة</span> <small>— كل الطلبات، وتقدر تضيف بنفسك تحت</small><div style="height:8px"></div>';
+ if(!r||!r.found){h+='<div class="msg er">تاب الصيانة مش موجود</div>'}
+ else if(!r.rows.length){h+='<small>مفيش طلبات لسه.</small>'}
+ else{
+  h+='<div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:100%"><tr><th>الموقع</th><th>تاريخ الطلب</th><th>الطلب من</th><th>الزيارة</th><th>موجّه لـ</th><th>الأغراض المطلوبة</th><th>تاريخ الصيانة</th><th>الموقف</th></tr>';
+  r.rows.forEach(function(x){var st=x.status||'';var sc=st=='تم'?'#12874a':(st=='ما تمش'?'#c0392b':'#b8860b');
+   h+='<tr><td style="font-weight:bold">'+esc(x.site)+'</td><td>'+esc(x.reqDate)+'</td><td>'+esc(x.reqBy)+'</td><td>'+esc(x.visit)+'</td><td>'+esc(x.visitBy||'بسام (افتراضي)')+'</td><td style="white-space:normal;min-width:140px">'+esc(x.items)+'</td><td>'+esc(x.doneDate)+'</td><td style="color:'+sc+';font-weight:bold">'+esc(st)+'</td></tr>'});
+  h+='</table></div>'}
+ h+='</div><div class="card"><span class="nm">إضافة طلب صيانة</span> <small>— الموقع هو الإجباري بس</small><div style="height:8px"></div>'
+  +'<input id="mns" placeholder="الموقع / رقم الموقع *">'
+  +'<div style="height:6px"></div><input id="mnb" placeholder="الطلب بواسطة (فاضي = المالك)">'
+  +'<div style="height:6px"></div><textarea id="mni" placeholder="الأغراض المطلوبة (اختياري — وممكن تتكتب بعد الزيارة)" style="width:100%;background:#0f1a2b;color:#e6edf7;border:1px solid #3a5273;border-radius:8px;padding:10px;font-size:16px;font-family:inherit;min-height:70px"></textarea>'
+  +'<div style="height:6px"></div><select id="mnw" style="width:100%;background:#0f1a2b;color:#e6edf7;border:1px solid #3a5273;border-radius:8px;padding:10px;font-size:16px;font-family:inherit">'
+  +'<option value="">بسام (الافتراضي)</option>'+MNTSUPS.map(function(s){return '<option value="'+s[0]+'">'+esc(s[1])+'</option>'}).join('')+'</select>'
+  +'<div style="height:4px"></div><small>المشرف المختار هيشوف كارت "تم طلب صيانة" في قائمته على طول.</small>'
+  +'<div style="height:8px"></div><button class="btn pri" onclick="mntAdd()">إضافة الطلب</button><div id="mnam"></div></div>';
+ if(r&&r.logs&&r.logs.length){h+='<div class="card"><span class="nm">سجل الصيانة</span><div style="height:6px"></div>';
+  r.logs.slice(-15).reverse().forEach(function(g){h+='<div style="font-size:13px;border-bottom:1px solid #2d4260;padding:4px 0">'+esc(g.when)+' — '+esc(g.text)+'</div>'});h+='</div>'}
+ el('app').innerHTML=h}
+function mntAdd(){var site=el('mns').value.trim(),reqBy=el('mnb').value.trim(),items=el('mni').value.trim(),sup=el('mnw').value;
+ if(!site){el('mnam').innerHTML='<div class="msg er">اكتب الموقع الأول</div>';return}
+ el('mnam').innerHTML='جاري الإضافة...';
+ call('adm_maintAdd',[site,reqBy,items,sup],function(x){if(x&&x.ok){openMaintPanel()}else el('mnam').innerHTML='<div class="msg er">'+esc((x&&x.msg)||'حصل خطأ')+'</div>'},function(m){el('mnam').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
 function mntRetire(){if(!confirm('رابط يوزر الصيانة هيتلغي ومش هيفتح. تكمل؟'))return;el('mmnt').innerHTML='جاري التنفيذ...';
  call('adm_maintUserRetire',[],function(r){MNTPIN='';load()},function(m){el('mmnt').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
 function attCardsHtml(){
