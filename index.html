@@ -42,18 +42,18 @@ function cset(k,v){try{if(v==null)localStorage.removeItem(ck(k));else localStora
 function RF(on){var e=el('rf');if(!on){if(e)e.parentNode.removeChild(e);return}if(!e){e=document.createElement('div');e.id='rf';e.style.cssText='font-size:12px;opacity:.7;padding:2px 4px';e.textContent='بيتحدّث...';el('app').insertBefore(e,el('app').firstChild)}}
 function start(){if(!T){el('app').innerHTML='<div class="msg er">الرابط ناقص. اطلب رابط جديد.</div>';return}
  var c=cget('list');
- if(c&&c.nt){SUP=c.sup;OPS=c.ops;ATT=!!c.att;NT=true;document.body.classList.add('nt');SHOWN=true;home()}
+ if(c&&c.nt){SUP=c.sup;OPS=c.ops;ATT=!!c.att;MN=c.mn||0;NT=true;document.body.classList.add('nt');SHOWN=true;home()}
  run('getList',[],function(r){if(r.need){cset('list',null);SHOWN=false;pinScreen(r.msg||'');return}
-  var same=!!(c&&c.nt&&JSON.stringify([c.sup,c.ops,!!c.att])===JSON.stringify([r.sup,r.ops,!!r.att]));
-  cset('list',r.nt?{sup:r.sup,ops:r.ops,att:!!r.att,nt:true}:null);
-  SUP=r.sup;OPS=r.ops;ATT=!!r.att;NT=!!r.nt;if(NT)document.body.classList.add('nt');
+  var mnc=(r.maintNotes||[]).length;var same=!!(c&&c.nt&&JSON.stringify([c.sup,c.ops,!!c.att,c.mn||0])===JSON.stringify([r.sup,r.ops,!!r.att,mnc]));
+  cset('list',r.nt?{sup:r.sup,ops:r.ops,att:!!r.att,nt:true,mn:mnc}:null);
+  SUP=r.sup;OPS=r.ops;ATT=!!r.att;MN=mnc;NT=!!r.nt;if(NT)document.body.classList.add('nt');
   if(SHOWN&&same)return;
   if(SHOWN&&!(CUR===null&&el('gn')&&!el('gn').value))return;
   SHOWN=true;home()},SHOWN?function(){}:undefined)}
 function pinScreen(m){el('sub').textContent='';el('app').innerHTML='<div class="card"><b>اكتب الكود اللي اتبعتلك</b><div style="height:8px"></div><input id="pin" type="tel" inputmode="numeric" maxlength="10" placeholder="الكود"><div style="height:10px"></div><button class="btn pri" onclick="sendPin()">دخول</button><div id="pm">'+(m?'<div class="msg er">'+esc(m)+'</div>':'')+'</div></div>'}
 function sendPin(){var p=el('pin').value.trim();run('auth',[p],function(r){if(r.ok)start();else el('pm').innerHTML='<div class="msg er">'+esc(r.msg)+'</div>'})}
 function home(){CUR=null;el('sub').innerHTML='<b style="font-size:20px;color:#fff">'+esc(SUP)+'</b><br>اختار العملية';
- var h=ATT?'<button class="btn pri" onclick="attGo()">الحضور</button>':'';h+='<button class="btn" onclick="maintOpen()">الصيانة</button>';OPS.forEach(function(n,i){h+='<button class="btn" onclick="openOp('+i+')">'+esc(n)+'</button>'});
+ var h=ATT?'<button class="btn pri" onclick="attGo()">الحضور</button>':'';h+='<button class="btn"'+(MN>0?' style="background:#e0a02e;border-color:#e0a02e;color:#1a1206;font-weight:bold"':'')+' onclick="maintOpen()">الصيانة'+(MN>0?' ('+MN+')':'')+'</button>';OPS.forEach(function(n,i){h+='<button class="btn" onclick="openOp('+i+')">'+esc(n)+'</button>'});
  h+='<div class="card"><b>طلبات / ملاحظات عامة</b><div style="height:8px"></div><textarea id="gn" placeholder="اكتب اللي محتاجه (طلب واحد في كل رسالة)"></textarea><div style="height:8px"></div><button class="btn pri" onclick="sendNote(-1)">ابعت</button><div id="gm"></div></div>';
  el('app').innerHTML=h;if(NT){el('gm').insertAdjacentHTML('afterend','<div id="gl"></div>');notesLoad(-1)}}
 var HS=0,LAST=Date.now();
@@ -68,7 +68,7 @@ function openOp(i){CUR=i;pushH();var n=OPS[i],c=NT?cget('op:'+n):null,cached=!!(
  run('getOp',[n],function(o){RF(0);if(CUR!==i)return;if(!o.found){el('app').innerHTML='<span class="bk" onclick="goBack()">رجوع</span><div class="msg er">العملية مش موجودة</div>';return}
   if(NT)cset('op:'+n,o);
   if(cached&&(JSON.stringify(c)===JSON.stringify(o)||opBusy()))return;draw(o)},cached?function(){RF(0)}:undefined)}
-var OP=null,NT=false,ATT=false,AD=null,AP='';
+var OP=null,NT=false,ATT=false,AD=null,AP='',MN=0;
 function draw(o){OP=o;el('sub').innerHTML='<b style="font-size:16px;color:#cfe0f5">'+esc(SUP)+'</b><br><span style="font-size:20px;font-weight:bold;color:#fff">'+esc(o.name)+'</span>';
  var h='<span class="bk" onclick="goBack()">رجوع</span><div class="tw"><table><tr><th class="c1">الكود</th>'+o.stages.map(function(s){return '<th>'+esc(s)+'</th>'}).join('')+'</tr>';
  o.rows.forEach(function(r,ri){h+='<tr><td class="c1'+(NT&&r.note?' hn':'')+'">'+esc(r.code)+'<br><button class="nb'+(r.note?' has':' em')+'" id="n'+ri+'" onclick="editNote('+ri+')">'+(r.note?'📝 ✎':'📝 ملاحظة')+'</button></td>'+r.cells.map(function(c,si){if(o.na[si])return '<td><div class="cell na"></div></td>';return '<td><button class="cell'+(c?' g':'')+'" id="c'+ri+'_'+si+'" onclick="tick('+ri+','+si+')">'+(c?'✓':'')+'</button></td>'}).join('')+'</tr>'});
