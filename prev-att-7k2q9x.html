@@ -167,19 +167,22 @@ function mntRetire(){if(!confirm('رابط يوزر الصيانة هيتلغي 
 function attCardsHtml(){
  var SUPS=['Ali','HAMADA','IBRAHIM','BASSAM','SOBHY','ASHOUR'];
  var sl=(ATTSLOTS||[]).filter(function(s){return SUPS.indexOf(s.label)<0});
- var h='<div class="card"><b>مشرفو الحضور</b> <small>— حضور + ملاحظات + طلبات بس</small><div style="height:8px"></div><div style="margin-top:8px">';
- if(!sl.length)h+='<small>جاري التحميل...</small>';
+ var h='';
  sl.forEach(function(s){
   var lk=EXEC+'?att=1&t='+s.t,pin=ATTNEWPIN[s.t];
-  h+='<div class="box"><b>'+(s.label?esc(s.label):'(بدون اسم لسه)')+'</b> '+(s.paused?'<span class="st s-locked">متوقف</span>':'<span class="st s-bound">شغال</span>')+(s.dev?' <span class="st s-bound">مربوط بجهاز</span>':'')+'<div style="height:6px"></div>'
-   +'اللينك: <span style="direction:ltr;unicode-bidi:embed">'+lk+'</span>'
-   +(pin?'<br>الكود: <b style="font-size:17px">'+pin+'</b> <small>(بيظهر هنا مرة واحدة بس — سجّله)</small>':'<br><small>الكود بيظهر وقت «كود جديد» بس.</small>')
-   +'<div style="height:6px"></div><input id="sl_'+s.t+'" placeholder="اسم المشرف" value="'+esc(s.label||'')+'" style="width:180px;display:inline-block;padding:7px;font-size:14px;border:1px solid #cfd8e3;border-radius:8px"> '
-   +'<button class="btn" onclick="attSupLabel(\''+s.t+'\')">حفظ الاسم</button> '
-   +'<button class="btn" onclick="attSupReset(\''+s.t+'\')">كود جديد</button> '
-   +'<button class="btn" onclick="attSupPause(\''+s.t+'\','+(s.paused?'false':'true')+')">'+(s.paused?'تشغيل':'إيقاف')+'</button> '
-   +'<button class="btn" onclick="cpTxt(\''+lk+'\',this)">نسخ اللينك</button></div>'});
- return h+'</div><div id="matt"></div></div>'}
+  h+='<div class="card"><span class="nm">'+(s.label?esc(s.label):'(بدون اسم لسه)')+'</span><span class="st s-'+(s.dev?'bound':'unbound')+'">'+(s.dev?'مربوط بجهاز':'لسه ما اتفتحش')+'</span>'+(s.paused?'<span class="st s-paused">⏸ متوقف مؤقتًا</span>':'')
+   +'<div><small>حضور + ملاحظات + طلبات بس</small></div>'
+   +'<div class="box">'+esc(lk)+'</div>'
+   +(pin?'<div>الكود: <b style="font-size:20px;letter-spacing:2px">'+esc(pin)+'</b></div>':'')
+   +'<div style="margin:6px 0"><input id="sl_'+s.t+'" placeholder="اسم المشرف" value="'+esc(s.label||'')+'" style="width:180px;display:inline-block;padding:7px;font-size:14px;border:1px solid #cfd8e3;border-radius:8px"> <button class="btn" onclick="attSupLabel(\''+s.t+'\')">حفظ الاسم</button></div>'
+   +'<div><button class="btn pri" onclick="attCp(\''+s.t+'\')">نسخ الرسالة (رابط'+(pin?' + كود':'')+')</button>'
+   +'<button class="btn" onclick="attSupReset(\''+s.t+'\')">كود جديد (على نفس الرابط)</button>'
+   +'<button class="btn" onclick="attSupPause(\''+s.t+'\','+(s.paused?'false':'true')+')">'+(s.paused?'▶ تشغيل تاني':'⏸ إيقاف مؤقت')+'</button></div>'
+   +'<div id="am_'+s.t+'"></div></div>'});
+ return h}
+function attCp(t){var pin=ATTNEWPIN[t],s='رابط الحضور: '+EXEC+'?att=1&t='+t+(pin?'\nالكود: '+pin:'');
+ function done(){el('am_'+t).innerHTML='<div class="msg ok">اتنسخ</div>'}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(done,function(){fb(s,done)})}else fb(s,done)}
 function cpTxt(txt,btn){function done(){el('matt').innerHTML='<div class="msg ok">اتنسخ</div>'}
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fb(txt,done)})}else fb(txt,done)}
 function attSupNew(){call('adm_attSupNew',[],function(r){if(r&&r.ok){ATTNEWPIN[r.t]=r.pin;ATTSLOTS=r.slots;draw();alert('اتعمل يوزر جديد. اللينك والكود ظاهرين في الكارت — سجّل الكود دلوقتي.')}},function(m){alert(m)})}
