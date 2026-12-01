@@ -61,7 +61,7 @@ td.ra{color:#ff9a9a;background:rgba(192,57,43,.32)!important;font-weight:700}
 var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec";
 var BASE="https://atta-sites-sa.github.io/";
 var K=(new URLSearchParams(location.search).get("k")||"").replace(/[^A-Za-z0-9]/g,"");
-var PAGEVER=34,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?k='+K+'&v='+ver);return true}return false}
+var PAGEVER=35,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?k='+K+'&v='+ver);return true}return false}
 var DATA=[],FRESH={},S=(function(){try{return sessionStorage.getItem('as')||''}catch(e){return ''}})();
 function setS(v){S=v;try{if(v)sessionStorage.setItem('as',v);else sessionStorage.removeItem('as')}catch(e){}}
 function el(i){return document.getElementById(i)}
