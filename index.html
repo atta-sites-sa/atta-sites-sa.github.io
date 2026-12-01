@@ -29,6 +29,8 @@ textarea,input{background:#0f1a2b!important;color:#e6edf7!important;border-color
 <div class="hd" id="hd">Site Management<small id="sub"></small></div><div class="w" id="app">جاري التحميل...</div>
 <script>
 var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec",T=(new URLSearchParams(location.search).get("t")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,40),SUP='',OPS=[],CUR=null,DEV=dev();
+var PAGEVER=34,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';
+function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?t='+T+'&v='+ver);return true}return false}
 function rnd(){var a='abcdefghijklmnopqrstuvwxyz0123456789',s='';for(var i=0;i<20;i++)s+=a.charAt(Math.floor(Math.random()*a.length));return s}
 function dev(){try{var d=localStorage.getItem('dv');if(!d){d=rnd();localStorage.setItem('dv',d)}return d}catch(e){return window.__d||(window.__d=rnd())}}
 function el(i){return document.getElementById(i)}
@@ -43,7 +45,7 @@ function RF(on){var e=el('rf');if(!on){if(e)e.parentNode.removeChild(e);return}i
 function start(){if(!T){el('app').innerHTML='<div class="msg er">الرابط ناقص. اطلب رابط جديد.</div>';return}
  var c=cget('list');
  if(c&&c.nt){SUP=c.sup;OPS=c.ops;ATT=!!c.att;MN=c.mn||0;NT=true;document.body.classList.add('nt');SHOWN=true;home()}
- run('getList',[],function(r){if(r.need){cset('list',null);SHOWN=false;pinScreen(r.msg||'');return}
+ run('getList',[],function(r){if(verChk(r.ver))return;if(r.need){cset('list',null);SHOWN=false;pinScreen(r.msg||'');return}
   var mnc=(r.maintNotes||[]).length;var same=!!(c&&c.nt&&JSON.stringify([c.sup,c.ops,!!c.att,c.mn||0])===JSON.stringify([r.sup,r.ops,!!r.att,mnc]));
   cset('list',r.nt?{sup:r.sup,ops:r.ops,att:!!r.att,nt:true,mn:mnc}:null);
   SUP=r.sup;OPS=r.ops;ATT=!!r.att;MN=mnc;NT=!!r.nt;if(NT)document.body.classList.add('nt');
@@ -99,9 +101,11 @@ function maintSet(ri,s){var r=MNT.rows[ri],m=el('mm'+ri);m.innerHTML='جاري �
 var AXT='',AXME='',AXDAY='',AXWS=[],AXTK={};
 function axRun(fn,args,ok,bad){bad=bad||function(m){alert(m.message||m)};fetch(EXEC+'?api='+fn+'&t='+encodeURIComponent(AXT)+'&d='+encodeURIComponent(DEV)+'&a='+encodeURIComponent(JSON.stringify(args||[])),{credentials:'omit'}).then(function(r){return r.json()}).then(function(j){if(j.err)bad({message:j.err});else ok(j.r)}).catch(function(){bad({message:'مفيش اتصال، جرب تاني'})})}
 function attGo(){var e=el('attm');if(e)e.innerHTML='';run('opsAttLink',[],function(d){if(d.ok){AXT=d.t;axOpen()}else attMsg(d.msg||'الحضور مش متاح دلوقتي.')},function(e){attMsg('الحضور مش متاح دلوقتي. جرب تاني أو كلم المسؤول.')})}
-function axOpen(){pushH();el('sub').innerHTML='<b style="font-size:20px;color:#fff">الحضور</b>';el('app').innerHTML='جاري التحميل...';axRun('att2Start',[],function(r){if(r.need){el('app').innerHTML='<span class="bk" onclick="goBack()">رجوع</span><div class="msg er">'+esc(r.msg||'الحضور مش متاح دلوقتي. كلم المسؤول.')+'</div>';return}AXME=r.me;AXDAY=r.date;AXWS=r.workers||[];AXTK=r.taken||{};axShell()},function(e){el('app').innerHTML='<span class="bk" onclick="goBack()">رجوع</span><div class="msg er">'+esc(e.message||e)+'</div>'})}
+function axOpen(){pushH();el('sub').innerHTML='<b style="font-size:20px;color:#fff">الحضور</b>';el('app').innerHTML='جاري التحميل...';axRun('att2Start',[],function(r){if(r.need){el('app').innerHTML='<span class="bk" onclick="goBack()">رجوع</span><div class="msg er">'+esc(r.msg||'الحضور مش متاح دلوقتي. كلم المسؤول.')+'</div>';return}AXME=r.me;AXDAY=r.date;AXWS=r.workers||[];AXTK=r.taken||{};AXPROJ=r.projects||[];AXSITE='';if(AXPROJ.length){axSites();return}axShell()},function(e){el('app').innerHTML='<span class="bk" onclick="goBack()">رجوع</span><div class="msg er">'+esc(e.message||e)+'</div>'})}
+function axSites(){el('sub').innerHTML='<b style="font-size:20px;color:#fff">\u0627\u0644\u062d\u0636\u0648\u0631</b>';var h='<span class="bk" onclick="goBack()">\u0631\u062c\u0648\u0639</span><div class="card"><b>\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u0648\u0642\u0639 \u0627\u0644\u0623\u0648\u0644</b><div style="height:10px"></div>';AXPROJ.forEach(function(p){h+='<button class="btn" style="display:block;width:100%;margin:0 0 8px;background:#f6f8fb;color:#12263f;border:1px solid #cfd8e3" onclick="axPick(\''+encodeURIComponent(p)+'\')">'+esc(p)+'</button>'});h+='</div>';el('app').innerHTML=h}
+function axPick(id){AXSITE=decodeURIComponent(id);axShell()}
 function axShell(){el('sub').innerHTML='<b style="font-size:20px;color:#fff">الحضور</b><br>'+esc(AXME)+' - '+esc(AXDAY);
- el('app').innerHTML='<span class="bk" onclick="goBack()">رجوع</span><div id="axl"></div><div class="card"><b>ملاحظات على اليوم</b><div style="height:6px"></div><textarea id="axn1" placeholder="مثال: محمد جمشيد غايب بعذر..."></textarea><div style="height:8px"></div><button class="btn pri" onclick="axSendN(1)">ابعت الملاحظة</button><div id="axm1"></div></div><div class="card"><b>طلبات عامة</b><div style="height:6px"></div><textarea id="axn2" placeholder="أي طلب للإدارة..."></textarea><div style="height:8px"></div><button class="btn pri" onclick="axSendN(2)">ابعت الطلب</button><div id="axm2"></div></div>';axDraw()}
+ el('app').innerHTML='<span class="bk" onclick="goBack()">رجوع</span>'+(AXSITE?'<div class="card" style="padding:8px 12px"><b>الموقع: '+esc(AXSITE)+'</b> · <span style="font-size:12px;text-decoration:underline;cursor:pointer;color:#5a6b85" onclick="axSites()">تغيير</span></div>':'')+'<div id="axl"></div><div class="card"><b>ملاحظات على اليوم</b><div style="height:6px"></div><textarea id="axn1" placeholder="مثال: محمد جمشيد غايب بعذر..."></textarea><div style="height:8px"></div><button class="btn pri" onclick="axSendN(1)">ابعت الملاحظة</button><div id="axm1"></div></div><div class="card"><b>طلبات عامة</b><div style="height:6px"></div><textarea id="axn2" placeholder="أي طلب للإدارة..."></textarea><div style="height:8px"></div><button class="btn pri" onclick="axSendN(2)">ابعت الطلب</button><div id="axm2"></div></div>';axDraw()}
 var AXB='border:1px solid #cfd8e3;border-radius:10px;padding:8px 12px;font-size:15px;margin:0 0 6px 6px;cursor:pointer;';
 function axDraw(){var h='';if(!AXWS.length)h='<div class="card"><div class="msg er">مفيش عمال متعيّنين ليك لسه. كلم الإدارة.</div></div>';
  AXWS.forEach(function(w){w=w.n;var t=AXTK[w],lk=t&&t.by&&t.by!==AXME,id=encodeURIComponent(w);
@@ -115,7 +119,7 @@ function axDraw(){var h='';if(!AXWS.length)h='<div class="card"><div class="msg 
  el('axl').innerHTML=h}
 function axSet(id,s){var w=decodeURIComponent(id),t=AXTK[w]||{s:'',ot:0};axSave(w,s,s==='غايب'?0:(t.ot||0))}
 function axOt(id,d){var w=decodeURIComponent(id),t=AXTK[w]||{s:'حاضر',ot:0},ot=(t.ot||0)+d;if(ot<0)ot=0;if(ot>12)ot=12;axSave(w,'حاضر',ot)}
-function axSave(w,s,ot){axRun('att2Set',[w,s,ot],function(r){if(r.ok){AXTK[w]={s:s,ot:(s==='غايب'?0:ot),by:AXME};axDraw()}else alert(r.msg||'ما اتحفظش')})}
+function axSave(w,s,ot){axRun('att2Set',[w,s,ot,AXSITE],function(r){if(r.ok){AXTK[w]={s:s,ot:(s==='غايب'?0:ot),by:AXME};axDraw()}else alert(r.msg||'ما اتحفظش')})}
 function axClr(id){var w=decodeURIComponent(id);axRun('att2Clear',[w],function(r){if(r.ok){delete AXTK[w];axDraw()}else alert(r.msg||'ما اتحذفش')})}
 function axSendN(k){var box=el('axn'+k),m=el('axm'+k),t=box.value.trim();if(!t){m.innerHTML='<div class="msg er">اكتب الأول</div>';return}
  m.innerHTML='جاري الإرسال...';axRun('noteAdd2',[(k===1?'ملاحظة حضور '+AXDAY:'طلب عام')+': '+t],function(x){if(x.ok){box.value='';m.innerHTML='<div class="msg ok">اتبعت</div>'}else m.innerHTML='<div class="msg er">'+esc(x.msg||'ما اتبعتش')+'</div>'},function(e){m.innerHTML='<div class="msg er">ما اتبعتش: '+esc(e.message||e)+'</div>'})}
