@@ -53,7 +53,7 @@ function start(){if(!T){el('app').innerHTML='<div class="msg er">الرابط ن
 function pinScreen(m){el('sub').textContent='';el('app').innerHTML='<div class="card"><b>اكتب الكود اللي اتبعتلك</b><div style="height:8px"></div><input id="pin" type="tel" inputmode="numeric" maxlength="10" placeholder="الكود"><div style="height:10px"></div><button class="btn pri" onclick="sendPin()">دخول</button><div id="pm">'+(m?'<div class="msg er">'+esc(m)+'</div>':'')+'</div></div>'}
 function sendPin(){var p=el('pin').value.trim();run('auth',[p],function(r){if(r.ok)start();else el('pm').innerHTML='<div class="msg er">'+esc(r.msg)+'</div>'})}
 function home(){CUR=null;el('sub').innerHTML='<b style="font-size:20px;color:#fff">'+esc(SUP)+'</b><br>اختار العملية';
- var h='';h+='<button class="btn" onclick="maintOpen()">الصيانة (تجريبي)</button>';OPS.forEach(function(n,i){h+='<button class="btn" onclick="openOp('+i+')">'+esc(n)+'</button>'});
+ var h=ATT?'<button class="btn pri" onclick="attGo()">الحضور</button>':'';h+='<button class="btn" onclick="maintOpen()">الصيانة</button>';OPS.forEach(function(n,i){h+='<button class="btn" onclick="openOp('+i+')">'+esc(n)+'</button>'});
  h+='<div class="card"><b>طلبات / ملاحظات عامة</b><div style="height:8px"></div><textarea id="gn" placeholder="اكتب اللي محتاجه (طلب واحد في كل رسالة)"></textarea><div style="height:8px"></div><button class="btn pri" onclick="sendNote(-1)">ابعت</button><div id="gm"></div></div>';
  el('app').innerHTML=h;if(NT){el('gm').insertAdjacentHTML('afterend','<div id="gl"></div>');notesLoad(-1)}}
 var HS=0,LAST=Date.now();
@@ -89,13 +89,14 @@ function sendNote(i){if(NT){noteSend(i);return}var box=el(i<0?'gn':'on'),m=el(i<
  m.innerHTML='جاري الإرسال...';run('addNote',[i<0?'':OPS[i],t],function(x){if(x.ok){box.value='';m.innerHTML='<div class="msg ok">اتبعت</div>'}else m.innerHTML='<div class="msg er">'+esc(x.msg||'ما اتبعتش')+'</div>'},function(e){m.innerHTML='<div class="msg er">ما اتبعتش: '+esc(e.message||e)+'</div>'})}
 var MNT=null;
 function maintOpen(){pushH();el('app').innerHTML='جاري التحميل...';run('maintList',[],function(d){MNT=d;maintDraw()},function(e){el('app').innerHTML='<span class="bk" onclick="goBack()">رجوع</span><div class="msg er">'+esc(e.message||e)+'</div>'})}
-function maintDraw(){var d=MNT;el('sub').innerHTML='<b style="font-size:20px;color:#fff">الصيانة (تجريبي)</b><br>'+esc(d.me||SUP);
+function maintDraw(){var d=MNT;el('sub').innerHTML='<b style="font-size:20px;color:#fff">الصيانة</b><br>'+esc(d.me||SUP);
  var h='<span class="bk" onclick="goBack()">رجوع</span>';
  if(!d.found){h+='<div class="msg">لسه مفيش صيانة متسجلة</div>';el('app').innerHTML=h;return}
  if(!d.rows.length){h+='<div class="msg">مفيش صيانة متعيّنة ليك حاليًا</div>';el('app').innerHTML=h;return}
  d.rows.forEach(function(r,ri){h+='<div class="card"><b>موقع '+esc(r.site)+'</b>'+(r.reqDate?'<div style="font-size:12px;opacity:.75">طلب: '+esc(r.reqDate)+(r.reqBy?' — '+esc(r.reqBy):'')+'</div>':'')+(r.visit?'<div style="font-size:12px;opacity:.75">زيارة: '+esc(r.visit)+'</div>':'')+(r.items?'<div style="margin-top:4px">'+esc(r.items)+'</div>':'')+'<div style="height:8px"></div><div>'+['تم','ما تمش','وايتنج'].map(function(s){return '<button class="s'+(r.status===s?' p':'')+'" onclick="maintSet('+ri+",'"+s+"'"+')">'+s+'</button>'}).join('')+'</div><div id="mm'+ri+'"></div></div>'});
  el('app').innerHTML=h}
 function maintSet(ri,s){var r=MNT.rows[ri],m=el('mm'+ri);m.innerHTML='جاري الحفظ...';run('maintStatus',[r.row,s],function(x){if(x.ok){r.status=s;maintDraw()}else m.innerHTML='<div class="msg er">'+esc(x.msg||'ما اتحفظش')+'</div>'},function(e){m.innerHTML='<div class="msg er">ما اتحفظش: '+esc(e.message||e)+'</div>'})}
+function attGo(){run('opsAttLink',[],function(d){if(d.ok)location.href=EXEC+'?att=1&t='+encodeURIComponent(d.t);else alert(d.msg||'مفيش رابط حضور')},function(e){alert(e.message||e)})}
 function attOpen(){if(!ATT)return;pushH();el('app').innerHTML='جاري التحميل...';run('attList',[],function(d){AD=d;AD.workers.unshift(d.me);if(!AP||d.projects.concat(['صيانة']).indexOf(AP)<0)AP='';attDraw()})}
 function attDraw(){var d=AD;el('sub').innerHTML='<b style="font-size:20px;color:#fff">الحضور (تجربة)</b><br>'+esc(d.me)+' - '+esc(d.date);
  var h='<span class="bk" onclick="goBack()">رجوع</span><select id="ap" onchange="AP=this.value;attDraw()"><option value="">اختار المشروع</option>'+d.projects.concat(['صيانة']).map(function(p){return '<option'+(p===AP?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select>';
