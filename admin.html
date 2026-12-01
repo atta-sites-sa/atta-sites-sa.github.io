@@ -61,7 +61,7 @@ td.ra{color:#ff9a9a;background:rgba(192,57,43,.32)!important;font-weight:700}
 var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec";
 var BASE="https://atta-sites-sa.github.io/";
 var K=(new URLSearchParams(location.search).get("k")||"").replace(/[^A-Za-z0-9]/g,"");
-var MNTVIEW=0;var PAGEVER=38,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?k='+K+'&v='+ver);return true}return false}
+var MNTVIEW=0;var PAGEVER=39,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?k='+K+'&v='+ver);return true}return false}
 var DATA=[],FRESH={},S=(function(){try{return sessionStorage.getItem('as')||''}catch(e){return ''}})();
 function setS(v){S=v;try{if(v)sessionStorage.setItem('as',v);else sessionStorage.removeItem('as')}catch(e){}}
 function el(i){return document.getElementById(i)}
@@ -89,7 +89,7 @@ function draw(){if(MNTVIEW)return;var h='<div class="msg ok" style="background:#
   h+='<button class="btn" onclick="act('+i+',\'adm_new\')">'+(t?'رابط جديد وكود جديد':'اعمل رابط وكود')+'</button>';
   if(t)h+='<button class="btn" onclick="act('+i+',\'adm_reset\')">إعادة ربط (كود جديد على نفس الرابط)</button><button class="btn" onclick="pz('+i+','+(x.paused?'false':'true')+')">'+(x.paused?'▶ تشغيل تاني':'⏸ إيقاف مؤقت')+'</button><button class="btn red" onclick="act('+i+',\'adm_retire\')">إلغاء الرابط</button>';
   h+='</div><div id="m'+i+'"></div></div>'});
- h+=attCardsHtml()+mntCardHtml();
+ h+=mntCardHtml(); // 18:20 request: attendance links removed from admin, one link per supervisor (menu link)
  h+='<button class="btn" onclick="setS(\'\');loginScreen(\'\')">خروج</button>';
  el('app').innerHTML=h}
 function act(i,fn){var x=DATA[i],q={adm_new:'هيتعمل رابط جديد وأي رابط قديم لـ '+x.sup+' هيتوقف. تكمل؟',adm_reset:'هيتفك ربط الجهاز ويتعمل كود جديد لـ '+x.sup+' (الرابط نفسه). تكمل؟',adm_retire:'الرابط بتاع '+x.sup+' هيتلغي ومش هيفتح. تكمل؟'}[fn];
@@ -105,7 +105,7 @@ function fb(s,d){var a=document.createElement('textarea');a.value=s;document.bod
 // الحضور والتقارير اتنقلوا للتطبيق الأصلي (Resources). هنا كروت الوصول فقط.
 var MNT=null,MNTPIN='',ATTSLOTS=null,ATTNEWPIN={};
 function load(){MNTVIEW=0;if(!DATA.length)ov(1);call('adm_list',[],function(r){DATA=r;loadMnt()},function(m){ov(0);if(m=='LOGIN'){loginScreen('')}else el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
-function loadMnt(){call('adm_maintUserGet',[],function(r){if(verChk(r.ver))return;MNT=r;loadSlots()},function(m){MNT=null;loadSlots()})}
+function loadMnt(){call('adm_maintUserGet',[],function(r){if(verChk(r.ver))return;MNT=r;ov(0);draw()},function(m){MNT=null;ov(0);draw()})}
 function loadSlots(){call('adm_attSupList',[],function(r){ATTSLOTS=(r&&r.slots)||[];ov(0);draw()},function(m){ATTSLOTS=[];ov(0);draw()})}
 function mntCardHtml(){
  var h='<div class="card"><span class="nm">الصيانة</span> <small>— يوزر جدول الصيانة بس: يشوف طلبات الصيانة ويعبّي التواريخ والموقف، من غير تقارير ولا مواقع ولا مستخلصات</small><div style="height:8px"></div>';h+='<button class="btn pri" onclick="openMaintPanel()">📋 جدول الصيانة وطلب جديد</button><div style="height:6px"></div>';
