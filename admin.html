@@ -89,7 +89,7 @@ function draw(){if(MNTVIEW)return;var h='<div class="msg ok" style="background:#
   h+='<button class="btn" onclick="act('+i+',\'adm_new\')">'+(t?'رابط جديد وكود جديد':'اعمل رابط وكود')+'</button>';
   if(t)h+='<button class="btn" onclick="act('+i+',\'adm_reset\')">إعادة ربط (كود جديد على نفس الرابط)</button><button class="btn" onclick="pz('+i+','+(x.paused?'false':'true')+')">'+(x.paused?'▶ تشغيل تاني':'⏸ إيقاف مؤقت')+'</button><button class="btn red" onclick="act('+i+',\'adm_retire\')">إلغاء الرابط</button>';
   h+='</div><div id="m'+i+'"></div></div>'});
- h+=mntCardHtml(); // 18:20 request: attendance links removed from admin, one link per supervisor (menu link)
+ h+=attCardsHtml()+mntCardHtml();
  h+='<button class="btn" onclick="setS(\'\');loginScreen(\'\')">خروج</button>';
  el('app').innerHTML=h}
 function act(i,fn){var x=DATA[i],q={adm_new:'هيتعمل رابط جديد وأي رابط قديم لـ '+x.sup+' هيتوقف. تكمل؟',adm_reset:'هيتفك ربط الجهاز ويتعمل كود جديد لـ '+x.sup+' (الرابط نفسه). تكمل؟',adm_retire:'الرابط بتاع '+x.sup+' هيتلغي ومش هيفتح. تكمل؟'}[fn];
@@ -104,9 +104,9 @@ function fb(s,d){var a=document.createElement('textarea');a.value=s;document.bod
 // ====== كروت الوصول بس: المشرفون + الصيانة + الحضور — إعادة بناء 1/12/2026 ======
 // الحضور والتقارير اتنقلوا للتطبيق الأصلي (Resources). هنا كروت الوصول فقط.
 var MNT=null,MNTPIN='',ATTSLOTS=null,ATTNEWPIN={};
-function load(){MNTVIEW=0;if(!DATA.length)ov(1);call('adm_list',[],function(r){DATA=r;loadMnt()},function(m){ov(0);if(m=='LOGIN'){loginScreen('')}else el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function load(){MNTVIEW=0;if(!DATA.length)ov(1);call('adm_list',[],function(r){DATA=r;if(!window.__sl){window.__sl=1;loadSlots()}loadMnt()},function(m){ov(0);if(m=='LOGIN'){loginScreen('')}else el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
 function loadMnt(){call('adm_maintUserGet',[],function(r){if(verChk(r.ver))return;MNT=r;ov(0);draw()},function(m){MNT=null;ov(0);draw()})}
-function loadSlots(){call('adm_attSupList',[],function(r){ATTSLOTS=(r&&r.slots)||[];ov(0);draw()},function(m){ATTSLOTS=[];ov(0);draw()})}
+function loadSlots(){call('adm_attSupList',[],function(r){ATTSLOTS=(r&&r.slots)||[];ov(0);draw()},function(m){window.__sl=0;ov(0);draw()})}
 function mntCardHtml(){
  var h='<div class="card"><span class="nm">الصيانة</span> <small>— يوزر جدول الصيانة بس: يشوف طلبات الصيانة ويعبّي التواريخ والموقف، من غير تقارير ولا مواقع ولا مستخلصات</small><div style="height:8px"></div>';h+='<button class="btn pri" onclick="openMaintPanel()">📋 جدول الصيانة وطلب جديد</button><div style="height:6px"></div>';
  if(!MNT||!MNT.exists){h+='<small>مفيش رابط لسه.</small><div style="height:6px"></div><button class="btn pri" onclick="mntNew()">اعمل رابط وكود</button>'}
@@ -165,23 +165,28 @@ function mntAdd(){var site=el('mns').value.trim(),reqBy=el('mnb').value.trim(),i
 function mntRetire(){if(!confirm('رابط يوزر الصيانة هيتلغي ومش هيفتح. تكمل؟'))return;el('mmnt').innerHTML='جاري التنفيذ...';
  call('adm_maintUserRetire',[],function(r){MNTPIN='';load()},function(m){el('mmnt').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
 function attCardsHtml(){
- var h='<div class="card"><b>مشرفو الحضور (تطبيق الحضور فقط)</b> <small>— حضور + ملاحظات + طلبات بس، من غير مواقع ولا مستخلصات</small><div style="height:8px"></div>'
-  +'<button class="btn pri" onclick="attSupNew()">+ مشرف حضور جديد (بدون اسم)</button><div style="margin-top:8px">';
- var sl=ATTSLOTS||[];
- if(!sl.length)h+='<small>مفيش لسه. اعمل واحد وسمّيه بعدين.</small>';
+ var SUPS=['Ali','HAMADA','IBRAHIM','BASSAM','SOBHY','ASHOUR'];
+ var sl=(ATTSLOTS||[]).filter(function(s){return SUPS.indexOf(s.label)<0});
+ var h='';
  sl.forEach(function(s){
   var lk=EXEC+'?att=1&t='+s.t,pin=ATTNEWPIN[s.t];
-  h+='<div class="box"><b>'+(s.label?esc(s.label):'(بدون اسم لسه)')+'</b> '+(s.paused?'<span class="st s-locked">متوقف</span>':'<span class="st s-bound">شغال</span>')+'<div style="height:6px"></div>'
-   +'اللينك: <span style="direction:ltr;unicode-bidi:embed">'+lk+'</span>'
-   +(pin?'<br>الكود: <b style="font-size:17px">'+pin+'</b> <small>(بيظهر هنا مرة واحدة بس دلوقتي — سجّله)</small>':'<br><small>الكود اتعرض وقت الإنشاء بس.</small>')
-   +'<div style="height:6px"></div><input id="sl_'+s.t+'" placeholder="اسم المشرف" value="'+esc(s.label||'')+'" style="width:180px;display:inline-block;padding:7px;font-size:14px;border:1px solid #cfd8e3;border-radius:8px"> '
-   +'<button class="btn" onclick="attSupLabel(\''+s.t+'\')">حفظ الاسم</button> '
-   +'<button class="btn" onclick="attSupPause(\''+s.t+'\','+(s.paused?'false':'true')+')">'+(s.paused?'تشغيل':'إيقاف')+'</button> '
-   +'<button class="btn" onclick="cpTxt(\''+lk+'\',this)">نسخ اللينك</button></div>'});
- return h+'</div><div id="matt"></div></div>'}
+  h+='<div class="card"><span class="nm">'+(s.label?esc(s.label):'(بدون اسم لسه)')+'</span><span class="st s-'+(s.dev?'bound':'unbound')+'">'+(s.dev?'مربوط بجهاز':'لسه ما اتفتحش')+'</span>'+(s.paused?'<span class="st s-paused">⏸ متوقف مؤقتًا</span>':'')
+   +'<div><small>حضور + طلبات بس</small></div>'
+   +'<div class="box">'+esc(lk)+'</div>'
+   +(pin?'<div>الكود: <b style="font-size:20px;letter-spacing:2px">'+esc(pin)+'</b></div>':'')
+   +'<div style="margin:6px 0"><input id="sl_'+s.t+'" placeholder="اسم المشرف" value="'+esc(s.label||'')+'" style="width:180px;display:inline-block;padding:7px;font-size:14px;border:1px solid #cfd8e3;border-radius:8px"> <button class="btn" onclick="attSupLabel(\''+s.t+'\')">حفظ الاسم</button></div>'
+   +'<div><button class="btn pri" onclick="attCp(\''+s.t+'\')">نسخ الرسالة (رابط'+(pin?' + كود':'')+')</button>'
+   +'<button class="btn" onclick="attSupReset(\''+s.t+'\')">كود جديد (على نفس الرابط)</button>'
+   +'<button class="btn" onclick="attSupPause(\''+s.t+'\','+(s.paused?'false':'true')+')">'+(s.paused?'▶ تشغيل تاني':'⏸ إيقاف مؤقت')+'</button></div>'
+   +'<div id="am_'+s.t+'"></div></div>'});
+ return h}
+function attCp(t){var pin=ATTNEWPIN[t],s='رابط الحضور: '+EXEC+'?att=1&t='+t+(pin?'\nالكود: '+pin:'');
+ function done(){el('am_'+t).innerHTML='<div class="msg ok">اتنسخ</div>'}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(done,function(){fb(s,done)})}else fb(s,done)}
 function cpTxt(txt,btn){function done(){el('matt').innerHTML='<div class="msg ok">اتنسخ</div>'}
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fb(txt,done)})}else fb(txt,done)}
 function attSupNew(){call('adm_attSupNew',[],function(r){if(r&&r.ok){ATTNEWPIN[r.t]=r.pin;ATTSLOTS=r.slots;draw();alert('اتعمل يوزر جديد. اللينك والكود ظاهرين في الكارت — سجّل الكود دلوقتي.')}},function(m){alert(m)})}
+function attSupReset(t){if(!confirm('هيتعمل كود جديد لنفس الرابط، والكود القديم والجهاز المربوط هيتفكوا. تكمل؟'))return;call('adm_attSupReset',[t],function(r){if(r&&r.ok){ATTNEWPIN[r.t]=r.pin;ATTSLOTS=r.slots;draw();alert('الكود الجديد ظاهر في الكارت — سجّله دلوقتي.')}else alert((r&&r.msg)||'ما اتعملش')},function(m){alert(m)})}
 function attSupLabel(t){var v=el('sl_'+t).value.trim();call('adm_attSupLabel',[t,v],function(r){if(r&&r.ok){ATTSLOTS=r.slots;draw()}else alert((r&&r.msg)||'ما اتحفظش')},function(m){alert(m)})}
 function attSupPause(t,on){call('adm_attSupPause',[t,on],function(r){if(r&&r.ok){ATTSLOTS=r.slots;draw()}},function(m){alert(m)})}
 
