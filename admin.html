@@ -73,7 +73,7 @@ function doLogin(){var v=el('pw').value;if(!v)return;el('pgo').disabled=true;el(
 function link(t){return BASE+'?t='+t}
 function when(ms){if(!ms)return '';var d=new Date(ms);return d.toLocaleString('ar-EG')}
 function ago(ms){var m=Math.floor((Date.now()-ms)/60000);if(m<1)return 'دلوقتي';if(m<60)return 'من '+m+' دقيقة';var h=Math.floor(m/60);if(h<24)return 'من '+h+' ساعة';return 'من '+Math.floor(h/24)+' يوم'}
-function draw(){var h=nav()+'<div class="msg ok" style="background:#1a2a41;color:#9fb0c6;border:1px solid #2d4260">أي تاب مشرف جديد في الشيت بيظهر هنا لوحده.</div>';
+function draw(){var h='<div class="msg ok" style="background:#1a2a41;color:#9fb0c6;border:1px solid #2d4260">أي تاب مشرف جديد في الشيت بيظهر هنا لوحده.</div>';
  DATA.forEach(function(x,i){var f=FRESH[x.sup];var t=f?f.t:x.t,pin=f?f.pin:x.pin;
   var stt={none:'مفيش رابط',unbound:'لسه ما اتفتحش',bound:'مربوط بجهاز',locked:'الكود اتقفل'}[x.status];
   h+='<div class="card"><span class="nm">'+esc(x.sup)+'</span><span class="st s-'+x.status+'">'+stt+'</span>'+(x.paused?'<span class="st s-paused">⏸ متوقف مؤقتًا</span>':'');
@@ -88,6 +88,7 @@ function draw(){var h=nav()+'<div class="msg ok" style="background:#1a2a41;color
   h+='<button class="btn" onclick="act('+i+',\'adm_new\')">'+(t?'رابط جديد وكود جديد':'اعمل رابط وكود')+'</button>';
   if(t)h+='<button class="btn" onclick="act('+i+',\'adm_reset\')">إعادة ربط (كود جديد على نفس الرابط)</button><button class="btn" onclick="pz('+i+','+(x.paused?'false':'true')+')">'+(x.paused?'▶ تشغيل تاني':'⏸ إيقاف مؤقت')+'</button><button class="btn red" onclick="act('+i+',\'adm_retire\')">إلغاء الرابط</button>';
   h+='</div><div id="m'+i+'"></div></div>'});
+ h+=attCardsHtml()+mntCardHtml();
  h+='<button class="btn" onclick="setS(\'\');loginScreen(\'\')">خروج</button>';
  el('app').innerHTML=h}
 function act(i,fn){var x=DATA[i],q={adm_new:'هيتعمل رابط جديد وأي رابط قديم لـ '+x.sup+' هيتوقف. تكمل؟',adm_reset:'هيتفك ربط الجهاز ويتعمل كود جديد لـ '+x.sup+' (الرابط نفسه). تكمل؟',adm_retire:'الرابط بتاع '+x.sup+' هيتلغي ومش هيفتح. تكمل؟'}[fn];
@@ -99,97 +100,42 @@ function cp(i){var x=DATA[i],f=FRESH[x.sup],t=f?f.t:x.t,pin=f?f.pin:x.pin;var s=
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(done,function(){fb(s,done)})}else fb(s,done)}
 function fb(s,d){var a=document.createElement('textarea');a.value=s;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(a);d()}
 
-// ====== REPORTS (owner view, sample data v1) ======
-var VIEW='sup';
-var RCLOSE=21; // يوم بداية الفترة: الفترة بتبدأ 21 وتقفل 20 اللي بعده. اتغير من هنا بس.
-var ARM=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-function dim(y,m){return new Date(y,m+1,0).getDate()}
-function p2(n){return (n<10?'0':'')+n}
-function dstr(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
-function pds(s){var a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2])}
-function cycleFor(ref,sd){
- var y=ref.getFullYear(),m=ref.getMonth(),from,to;
- if(sd<=1){from=new Date(y,m,1);to=new Date(y,m,dim(y,m));return [from,to]}
- var s=Math.min(sd,dim(y,m));
- if(ref.getDate()>=s)from=new Date(y,m,s);
- else{var pm=m-1,py=y;if(pm<0){pm=11;py--}from=new Date(py,pm,Math.min(sd,dim(py,pm)))}
- var nm=from.getMonth()+1,ny=from.getFullYear();if(nm>11){nm=0;ny++}
- to=new Date(ny,nm,Math.min(sd-1,dim(ny,nm)));
- return [from,to]}
-function setView(v){VIEW=v;if(v=='sup'){load()}else if(v=='att'){attLoad('')}else if(v=='mnt'){drawMaint()}else{drawReports()}}
-function nav(){return '<div style="margin-bottom:10px"><button class="btn '+(VIEW=='sup'?'pri':'')+'" onclick="setView(\'sup\')">المشرفون</button> <button class="btn '+(VIEW=='att'?'pri':'')+'" onclick="setView(\'att\')">الحضور</button> <button class="btn '+(VIEW=='rep'?'pri':'')+'" onclick="setView(\'rep\')">التقارير</button> <button class="btn '+(VIEW=='mnt'?'pri':'')+'" onclick="setView(\'mnt\')">الصيانة (تجريبي)</button></div>'}
-
-// ====== الصيانة (تجريبي): عرض للمالك من تاب «صيانة» في الشيت الأصلي + سجل التحويل/التنفيذ ======
-function drawMaint(){
- var h=nav();
- h+='<div class="rbanner">الصيانة (تجريبي): البيانات مباشرة من تاب «صيانة» في الشيت الأصلي. سجل التحويل والتنفيذ تحت الجدول بنفس اللون المميز.</div>';
- h+='<div id="mout"><div class="ld" style="padding:20px"><div class="sp"></div></div></div>';
- el('app').innerHTML=h;
- call('adm_maintReport',[],function(r){el('mout').innerHTML=maintHtml(r)},function(m){if(m=='LOGIN')loginScreen('');else el('mout').innerHTML='<div class="msg er">'+esc(m)+'</div>'});
-}
-function maintHtml(r){
- if(!r||!r.found)return '<div class="msg er">تاب «صيانة» مش موجود في الشيت الأصلي.</div>';
- var h='<div class="rtabw"><table class="rtab"><tr><th>رقم الموقع</th><th>تاريخ الطلب</th><th>الطلب بواسطة</th><th>تاريخ الزيارة</th><th>الزيارة/الصيانة بواسطة</th><th>الأغراض المطلوبة</th><th>تاريخ الصيانة</th><th>الموقف العام</th></tr>';
- if(!r.rows.length)h+='<tr><td colspan="8" style="color:#8aa">لا توجد طلبات صيانة بعد</td></tr>';
- r.rows.forEach(function(x){var st=x.status||'';var col=st=='تم'?'#1fa463':(st=='ما تمش'?'#d64545':(st=='وايتنج'?'#e0a02e':'#33445c'));
-  h+='<tr><td>'+esc(x.site)+'</td><td>'+esc(x.reqDate)+'</td><td>'+esc(x.reqBy)+'</td><td>'+esc(x.visit)+'</td><td>'+esc(x.visitBy)+'</td><td style="text-align:right">'+esc(x.items)+'</td><td>'+esc(x.doneDate)+'</td><td style="background:'+col+';color:#fff;font-weight:700">'+esc(st||'-')+'</td></tr>'});
- h+='</table></div>';
- h+='<div style="height:12px"></div><div class="card" style="background:#fff3d6!important;border:1px solid #d9b36a;color:#7a4a12!important"><b>سجل التحويل والتنفيذ</b>';
- if(!r.logs.length)h+='<div style="margin-top:6px;color:#a9834f">لا توجد أحداث بعد</div>';
- r.logs.slice().reverse().forEach(function(g){h+='<div style="border-top:1px solid #e7cf9d;padding:5px 2px;font-size:13px;color:#7a4a12"><span style="opacity:.75" dir="ltr">'+esc(g.when)+'</span> : '+esc(g.text)+'</div>'});
- h+='</div>';
- return h}
-
-// ====== DATA ADAPTER ======
-// v1: بيانات وهمية. عشان نوصل الشيت الحقيقي: بدل sampleRows بكول للسيرفر (attReport)
-// يرجع نفس الشكل بالظبط: [التاريخ yyyy-mm-dd, المشروع, العامل, الحالة 'حاضر'|'غايب', ساعات الأوفرتايم]
-var RW=[];for(var ri=1;ri<=12;ri++)RW.push('عامل تجريبي '+ri);
-var RPJ=['مشروع تجريبي (أ)','مشروع تجريبي (ب)'];
-function rnd01(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=(h*16777619)>>>0}return (h%10000)/10000}
-function sampleRows(){var out=[];var t=new Date();var ce=cycleFor(t,RCLOSE)[1];
- for(var d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-100);d<=ce;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){var ds=dstr(d);
-  RW.forEach(function(w){var r=rnd01(ds+'|'+w);var st=r<0.10?'غايب':'حاضر';var ot=0;
-   var pj=RPJ[Math.floor(rnd01(w+'|p|'+ds)*RPJ.length)];
-   if(st=='حاضر'){if(rnd01('mt|'+ds+'|'+w)<0.08)pj='صيانة';if(rnd01('ot|'+ds+'|'+w)<0.14)ot=[2,3,4][Math.floor(rnd01('oh|'+ds+'|'+w)*3)]}
-   out.push([ds,pj,w,st,ot])})}
- return out}
-var RROWS=[];var RLOADED=false;
-var RQ={mode:'period',from:'',to:'',day:'',pj:'',st:'',q:''};
-
-// ====== تاب الحضور (المالك): كشف الفترة + تعديل أي خانة + العمال + يوزرات الحضور ======
-var ATT=null,ATTANCH='',ATTNEWPIN={};
-function attLoad(anchor){ATTANCH=anchor||ATTANCH||'';ov(1);call('adm_attGrid',[ATTANCH],function(r){ATT=r;ov(0);attDraw()},function(m){ov(0);if(m=='LOGIN')loginScreen('');else el('app').innerHTML=nav()+'<div class="msg er">'+esc(m)+'</div>'})}
-function attDays(){var out=[],d=new Date(ATT.period.s+'T00:00:00'),e=new Date(ATT.period.e+'T00:00:00');while(d<=e){out.push(dstr(d));d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)}return out}
-function attTitle(){var M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];var m=+ATT.period.e.slice(5,7);return 'تقرير '+M[m-1]+' '+ATT.period.e.slice(0,4)}
-function attShift(dir){var s=new Date(ATT.period.s+'T00:00:00');s=new Date(s.getFullYear(),s.getMonth()+dir,21);attLoad(dstr(s))}
-function attPick(v){attLoad(v)}
-function attDraw(){
- var days=attDays(),h=nav();
- h+='<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
-  +'<button class="btn" onclick="attShift(-1)">‹ الفترة اللي فاتت</button>'
-  +'<b>'+attTitle()+'</b> <small>('+ATT.period.s+' ← '+ATT.period.e+')</small>'
-  +'<button class="btn" onclick="attShift(1)">الفترة الجاية ›</button>'
-  +' <input type="date" id="attday" value="'+(ATTANCH||ATT.today)+'" onchange="attPick(this.value)">'
-  +'<button class="btn" onclick="attLoad(ATT.today)">النهارده</button></div>'
-  +'<small>دوس على أي خانة عشان تسجّل أو تعدّل. ✓ = حاضر، ✓+رقم = أوفر تايم، A = غايب، الفاضي = غير مسجّل.</small></div>';
- h+='<div class="agwrap"><table class="agrid"><tr><th class="nm2">العامل</th>';
- days.forEach(function(d){h+='<th>'+d.slice(8)+'<br><small style="font-weight:normal">'+d.slice(5,7)+'</small></th>'});
- h+='</tr>';
- var ws=ATT.workers.slice();ws.sort(function(a,b){return (b.isSup-a.isSup)||(a.ord-b.ord)});
- ws.forEach(function(w){
-  h+='<tr'+(w.active?'':' class="dim2"')+'><td class="nm2">'+(w.isSup?'<span class="badge">مشرف</span>':'')+esc(w.name)+(w.code?' <small>#'+esc(w.code)+'</small>':'')+(w.active?'':' <small>(غير نشط)</small>')+'</td>';
-  days.forEach(function(d){var c=ATT.cells[w.name]&&ATT.cells[w.name][d];
-   if(!c)h+='<td class="ace" onclick="attPop(\''+esc(w.name)+'\',\''+d+'\')">·</td>';
-   else if(c.s=='غايب')h+='<td class="aca" title="'+esc(c.by||'')+'" onclick="attPop(\''+esc(w.name)+'\',\''+d+'\')">A</td>';
-   else h+='<td class="acp" title="'+esc(c.by||'')+'" onclick="attPop(\''+esc(w.name)+'\',\''+d+'\')">✓'+(c.ot?'+'+c.ot:'')+'</td>'});
-  h+='</tr>'});
- h+='</table></div>';
- h+=attSlotsHtml()+attRosterHtml();
- el('app').innerHTML=h}
-function attSlotsHtml(){
+// ====== كروت الوصول بس: المشرفون + الصيانة + الحضور — إعادة بناء 1/12/2026 ======
+// الحضور والتقارير اتنقلوا للتطبيق الأصلي (Resources). هنا كروت الوصول فقط.
+var MNT=null,MNTPIN='',ATTSLOTS=null,ATTNEWPIN={};
+function load(){if(!DATA.length)ov(1);call('adm_list',[],function(r){DATA=r;loadMnt()},function(m){ov(0);if(m=='LOGIN'){loginScreen('')}else el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function loadMnt(){call('adm_maintUserGet',[],function(r){MNT=r;loadSlots()},function(m){MNT=null;loadSlots()})}
+function loadSlots(){call('adm_attSupList',[],function(r){ATTSLOTS=(r&&r.slots)||[];ov(0);draw()},function(m){ATTSLOTS=[];ov(0);draw()})}
+function mntCardHtml(){
+ var h='<div class="card"><span class="nm">الصيانة</span> <small>— يوزر جدول الصيانة بس: يشوف طلبات الصيانة ويعبّي التواريخ والموقف، من غير تقارير ولا مواقع ولا مستخلصات</small><div style="height:8px"></div>';
+ if(!MNT||!MNT.exists){h+='<small>مفيش رابط لسه.</small><div style="height:6px"></div><button class="btn pri" onclick="mntNew()">اعمل رابط وكود</button>'}
+ else{
+  var lk=BASE+'maint.html?t='+MNT.t;
+  h+=(MNT.paused?'<span class="st s-paused">⏸ متوقف مؤقتًا</span>':'<span class="st s-bound">شغال</span>')
+   +(MNT.dev?' <small>مربوط بجهاز</small>':' <small>لسه ما اتفتحش</small>')
+   +'<div class="box" style="margin-top:6px"><span style="direction:ltr;unicode-bidi:embed">'+lk+'</span>'
+   +(MNTPIN?'<br>الكود: <b style="font-size:17px">'+MNTPIN+'</b> <small>(بيظهر هنا مرة واحدة بس دلوقتي — سجّله)</small>':'<br><small>الكود اتعرض وقت الإنشاء بس.</small>')+'</div>'
+   +'<div style="height:6px"></div>'
+   +'<button class="btn pri" onclick="mntCp(this)">نسخ الرسالة (رابط + كود)</button> '
+   +'<button class="btn" onclick="mntNew()">رابط جديد وكود جديد</button> '
+   +'<button class="btn" onclick="mntPause('+(MNT.paused?'false':'true')+')">'+(MNT.paused?'▶ تشغيل تاني':'⏸ إيقاف مؤقت')+'</button> '
+   +'<button class="btn red" onclick="mntRetire()">إلغاء الرابط</button>';
+ }
+ return h+'<div id="mmnt"></div></div>'}
+function mntLink(){return MNT&&MNT.exists?BASE+'maint.html?t='+MNT.t:''}
+function mntCp(btn){var s='رابط جدول الصيانة: '+mntLink()+(MNTPIN?'\nالكود: '+MNTPIN:'');
+ function done(){el('mmnt').innerHTML='<div class="msg ok">اتنسخ</div>'}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(done,function(){fb(s,done)})}else fb(s,done)}
+function mntNew(){var q=(MNT&&MNT.exists)?'هيتعمل رابط جديد ليوزر الصيانة وأي رابط قديم هيتوقف. تكمل؟':'هيتعمل رابط وكود ليوزر الصيانة. تكمل؟';if(!confirm(q))return;el('mmnt').innerHTML='جاري التنفيذ...';
+ call('adm_maintUserNew',[],function(r){if(r&&r.ok){MNTPIN=r.pin||'';load()}else el('mmnt').innerHTML='<div class="msg er">'+esc((r&&r.msg)||'حصل خطأ')+'</div>'},function(m){el('mmnt').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function mntPause(on){if(!confirm(on?'رابط يوزر الصيانة هيتوقف مؤقتًا. تكمل؟':'رابط يوزر الصيانة هيشتغل تاني. تكمل؟'))return;el('mmnt').innerHTML='جاري التنفيذ...';
+ call('adm_maintUserPause',[on],function(r){load()},function(m){el('mmnt').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function mntRetire(){if(!confirm('رابط يوزر الصيانة هيتلغي ومش هيفتح. تكمل؟'))return;el('mmnt').innerHTML='جاري التنفيذ...';
+ call('adm_maintUserRetire',[],function(r){MNTPIN='';load()},function(m){el('mmnt').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function attCardsHtml(){
  var h='<div class="card"><b>مشرفو الحضور (تطبيق الحضور فقط)</b> <small>— حضور + ملاحظات + طلبات بس، من غير مواقع ولا مستخلصات</small><div style="height:8px"></div>'
-  +'<button class="btn pri" onclick="attSupNew()">+ مشرف حضور جديد (بدون اسم)</button><div id="attslots" style="margin-top:8px">';
- var sl=(ATT&&ATT.slots)||[];
+  +'<button class="btn pri" onclick="attSupNew()">+ مشرف حضور جديد (بدون اسم)</button><div style="margin-top:8px">';
+ var sl=ATTSLOTS||[];
  if(!sl.length)h+='<small>مفيش لسه. اعمل واحد وسمّيه بعدين.</small>';
  sl.forEach(function(s){
   var lk=EXEC+'?att=1&t='+s.t,pin=ATTNEWPIN[s.t];
@@ -199,121 +145,13 @@ function attSlotsHtml(){
    +'<div style="height:6px"></div><input id="sl_'+s.t+'" placeholder="اسم المشرف" value="'+esc(s.label||'')+'" style="width:180px;display:inline-block;padding:7px;font-size:14px;border:1px solid #cfd8e3;border-radius:8px"> '
    +'<button class="btn" onclick="attSupLabel(\''+s.t+'\')">حفظ الاسم</button> '
    +'<button class="btn" onclick="attSupPause(\''+s.t+'\','+(s.paused?'false':'true')+')">'+(s.paused?'تشغيل':'إيقاف')+'</button> '
-   +'<button class="btn" onclick="cp(\''+lk+'\',this)">نسخ اللينك</button></div>'});
- return h+'</div></div>'}
-function attRosterHtml(){
- var sl=(ATT&&ATT.slots)||[];
- var h='<div class="card"><b>العمال ('+ATT.workers.length+')</b> <small>— غير النشط مش بيظهر في تطبيق المشرف، وإرجاعه من هنا بس</small><div style="height:8px"></div>';
- var ws=ATT.workers.slice();ws.sort(function(a,b){return (b.isSup-a.isSup)||(a.ord-b.ord)});
- ws.forEach(function(w){
-  h+='<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid #eef2f7">'
-   +'<span style="min-width:220px">'+(w.isSup?'<span class="badge">مشرف</span>':'')+esc(w.name)+(w.code?' <small>#'+esc(w.code)+'</small>':'')+'</span>'
-   +'<button class="btn '+(w.active?'':'pri')+'" onclick="attWActive(\''+esc(w.name)+'\','+(w.active?'false':'true')+')">'+(w.active?'إيقاف (غير نشط)':'إرجاع نشط')+'</button>'
-   +'<select onchange="attWAssign(\''+esc(w.name)+'\',this.value)" style="padding:7px;border:1px solid #cfd8e3;border-radius:8px;font-size:13px">'
-   +'<option value="">— مشرف حضور: مفيش —</option>';
-  sl.forEach(function(s){h+='<option value="'+s.t+'"'+(w.sup===s.t?' selected':'')+'>'+esc(s.label||('يوزر '+s.t.slice(0,5)))+'</option>'});
-  h+='</select></div>'});
- h+='<div style="height:8px"></div><input id="nwn" placeholder="اسم عامل جديد" style="width:200px;padding:8px;border:1px solid #cfd8e3;border-radius:8px"> <input id="nwc" placeholder="الرقم الوظيفي" style="width:110px;padding:8px;border:1px solid #cfd8e3;border-radius:8px"> <button class="btn" onclick="attWAdd()">إضافة</button>';
- return h+'</div>'}
-function attSupNew(){call('adm_attSupNew',[],function(r){if(r&&r.ok){ATTNEWPIN[r.t]=r.pin;ATT.slots=r.slots;attDraw();alert('اتعمل يوزر جديد. اللينك والكود ظاهرين في الكارت — سجّل الكود دلوقتي.')}},function(m){alert(m)})}
-function attSupLabel(t){var v=el('sl_'+t).value.trim();call('adm_attSupLabel',[t,v],function(r){if(r&&r.ok){ATT.slots=r.slots;attDraw()}else alert((r&&r.msg)||'ما اتحفظش')},function(m){alert(m)})}
-function attSupPause(t,on){call('adm_attSupPause',[t,on],function(r){if(r&&r.ok){ATT.slots=r.slots;attDraw()}},function(m){alert(m)})}
-function attWActive(n,on){call('adm_attWorker',[n,on,''],function(r){if(r&&r.ok){ATT.workers=r.workers;attDraw()}else alert((r&&r.msg)||'ما اتحفظش')},function(m){alert(m)})}
-function attWAssign(n,tok){var w=null;ATT.workers.forEach(function(x){if(x.name===n)w=x});call('adm_attWorker',[n,w?w.active:true,tok],function(r){if(r&&r.ok){ATT.workers=r.workers;attDraw()}else alert((r&&r.msg)||'ما اتحفظش')},function(m){alert(m)})}
-function attWAdd(){var n=el('nwn').value.trim(),c=el('nwc').value.trim();if(!n)return;call('adm_attAddWorker',[n,c,'',''],function(r){if(r&&r.ok){ATT.workers=r.workers;attDraw()}else alert((r&&r.msg)||'ما اتحفظش')},function(m){alert(m)})}
-var ATP=null;
-function attPop(w,d){var c=ATT.cells[w]&&ATT.cells[w][d];ATP={w:w,d:d,s:c?c.s:'',ot:c?(c.ot||0):0,by:c?c.by:''};
- var h='<div class="pop" onclick="if(event.target===this)attClose()"><div class="popc"><b>'+esc(w)+'</b><div><small>'+d+(ATP.by?' — اتسجّل بواسطة '+esc(ATP.by):'')+'</small></div><div style="height:10px"></div>'
- +'<button class="b2'+(ATP.s=='حاضر'?' on':'')+'" onclick="attPS(\'حاضر\')">✓ حاضر</button>'
- +'<button class="b2'+(ATP.s=='غايب'?' ona':'')+'" onclick="attPS(\'غايب\')">A غايب</button>'
- +'<div class="ot2">أوفر تايم <span onclick="attOT(-1)">−</span><b id="atpot">'+ATP.ot+'</b><span onclick="attOT(1)">+</span></div>'
- +'<div style="height:12px"></div><button class="btn pri" onclick="attSave()">حفظ</button> '
- +'<button class="btn" onclick="attDel()">مسح (غير مسجّل)</button> '
- +'<button class="btn" onclick="attClose()">إلغاء</button><div id="atpm"></div></div></div>';
- var dv=document.createElement('div');dv.id='atpop';dv.innerHTML=h;document.body.appendChild(dv)}
-function attPS(s){ATP.s=s;if(s=='غايب'){ATP.ot=0;el('atpot').textContent='0'}var bs=document.querySelectorAll('#atpop .b2');bs[0].className='b2'+(s=='حاضر'?' on':'');bs[1].className='b2'+(s=='غايب'?' ona':'')}
-function attOT(d){if(ATP.s!='حاضر')ATP.s='حاضر';ATP.ot=Math.min(12,Math.max(0,(ATP.ot||0)+d));el('atpot').textContent=ATP.ot;attPS('حاضر')}
-function attSave(){if(!ATP.s){el('atpm').innerHTML='<div class="msg er">اختار حاضر أو غايب</div>';return}
- call('adm_attSet',[ATP.d,ATP.w,ATP.s,ATP.ot],function(r){if(r&&r.ok){attClose();attLoad(ATTANCH)}else el('atpm').innerHTML='<div class="msg er">'+esc((r&&r.msg)||'ما اتحفظش')+'</div>'},function(m){el('atpm').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
-function attDel(){call('adm_attClear',[ATP.d,ATP.w],function(r){if(r&&r.ok){attClose();attLoad(ATTANCH)}},function(m){el('atpm').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
-function attClose(){var p=el('atpop');if(p)p.remove();ATP=null}
+   +'<button class="btn" onclick="cpTxt(\''+lk+'\',this)">نسخ اللينك</button></div>'});
+ return h+'</div><div id="matt"></div></div>'}
+function cpTxt(txt,btn){function done(){el('matt').innerHTML='<div class="msg ok">اتنسخ</div>'}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fb(txt,done)})}else fb(txt,done)}
+function attSupNew(){call('adm_attSupNew',[],function(r){if(r&&r.ok){ATTNEWPIN[r.t]=r.pin;ATTSLOTS=r.slots;draw();alert('اتعمل يوزر جديد. اللينك والكود ظاهرين في الكارت — سجّل الكود دلوقتي.')}},function(m){alert(m)})}
+function attSupLabel(t){var v=el('sl_'+t).value.trim();call('adm_attSupLabel',[t,v],function(r){if(r&&r.ok){ATTSLOTS=r.slots;draw()}else alert((r&&r.msg)||'ما اتحفظش')},function(m){alert(m)})}
+function attSupPause(t,on){call('adm_attSupPause',[t,on],function(r){if(r&&r.ok){ATTSLOTS=r.slots;draw()}},function(m){alert(m)})}
 
-function drawReports(){
- if(!RLOADED){el('app').innerHTML=nav()+'<div class="card">جاري تحميل الحضور من الشيت...</div>';call('adm_attReport',[],function(r){RROWS=(r&&r.rows)||[];RLOADED=true;drawReports()},function(m){if(m=='LOGIN')loginScreen('');else el('app').innerHTML=nav()+'<div class="msg er">'+esc(m)+'</div>'});return}
- if(!RQ.from){var c=cycleFor(new Date(),RCLOSE);RQ.from=dstr(c[0]);RQ.to=dstr(c[1])}if(!RQ.day)RQ.day=dstr(new Date())
- var h=nav();
- h+='<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
-  +'<button class="btn '+(RQ.mode=='period'?'pri':'')+'" onclick="rMode(\'period\')">فترة</button>'
-  +'<button class="btn '+(RQ.mode=='day'?'pri':'')+'" onclick="rMode(\'day\')">يوم واحد</button>'
-  +'<span id="rpc" style="display:'+(RQ.mode=='period'?'inline':'none')+'">من <input type="date" id="rf" value="'+RQ.from+'"> إلى <input type="date" id="rt" value="'+RQ.to+'"></span>'
-  +'<span id="rdc" style="display:'+(RQ.mode=='day'?'inline':'none')+'">اليوم: <input type="date" id="rd" value="'+RQ.day+'"></span>'
-  +'<button class="btn" onclick="rCycle(0)">الفترة الحالية <span dir="ltr">(21-20)</span></button>'
-  +'<button class="btn" onclick="rCycle(-1)">الفترة اللي فاتت</button>'
-  +'<button class="btn pri" onclick="rGo()">عرض</button></div>'
-  +'<div style="height:8px"></div>'
-  +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
-  +'<select id="rpj"><option value="">كل المشاريع</option></select>'
-  +'<select id="rst"><option value="">الكل</option><option value="حاضر">الحاضرين بس</option><option value="غايب">الغايبين بس</option></select>'
-  +'<input id="rq" placeholder="اسم العامل" style="flex:1;min-width:120px"></div></div>';
- h+='<div id="rout"></div>';
- el('app').innerHTML=h;
- var pj={};RROWS.forEach(function(r){pj[r[1]]=1});
- var sel=el('rpj');Object.keys(pj).forEach(function(p){var o=document.createElement('option');o.value=o.textContent=p;sel.appendChild(o)});
- sel.value=RQ.pj;el('rst').value=RQ.st;el('rq').value=RQ.q;
- sel.onchange=function(){RQ.pj=sel.value;rGo()};
- el('rst').onchange=function(){RQ.st=el('rst').value;rGo()};
- el('rq').oninput=function(){RQ.q=el('rq').value;rGo()};
- rGo()}
-function rMode(m){RQ.mode=m;drawReports()}
-function rCycle(n){var c=cycleFor(new Date(),RCLOSE);
- for(var i=0;i<-n;i++){var f=c[0];c=cycleFor(new Date(f.getFullYear(),f.getMonth(),f.getDate()-1),RCLOSE)}
- RQ.from=dstr(c[0]);RQ.to=dstr(c[1]);RQ.mode='period';drawReports()}
-function rFilt(r){if(RQ.pj&&r[1]!=RQ.pj)return false;
- if(RQ.st&&r[3]!=RQ.st)return false;
- if(RQ.q&&r[2].indexOf(RQ.q)<0)return false;return true}
-function rGo(){if(el('rf'))RQ.from=el('rf').value;if(el('rt'))RQ.to=el('rt').value;if(el('rd'))RQ.day=el('rd').value;
- el('rout').innerHTML=(RQ.mode=='day')?rDay():rPeriod()}
-function rDay(){var rows=RROWS.filter(function(r){return r[0]==RQ.day&&rFilt(r)});
- var h='<div class="card"><b>يوم '+esc(RQ.day)+'</b> - '+rows.length+' سجل</div>';
- if(!rows.length)return h+'<div class="msg er">مفيش بيانات لليوم ده في النموذج</div>';
- var pr=rows.filter(function(r){return r[3]=='حاضر'}).length;
- h+='<div class="rcards"><div class="rcard"><div class="n">'+pr+'</div><div class="l">حاضر</div></div><div class="rcard"><div class="n">'+(rows.length-pr)+'</div><div class="l">غايب</div></div><div class="rcard"><div class="n">'+rows.reduce(function(a,r){return a+r[4]},0)+'</div><div class="l">أوفرتايم (ساعة)</div></div></div>';
- h+='<div class="rtabw"><table class="rtab"><tr><th class="nm">العامل</th><th>المشروع</th><th>الحالة</th><th>أوفرتايم</th></tr>';
- rows.forEach(function(r){h+='<tr><td class="nm">'+esc(r[2])+'</td><td>'+esc(r[1])+'</td><td class="'+(r[3]=='حاضر'?'rp':'ra')+'">'+r[3]+'</td><td>'+(r[4]||'')+'</td></tr>'});
- return h+'</table></div>'}
-function rPeriod(){
- var f=pds(RQ.from),t=pds(RQ.to);
- if(!RQ.from||!RQ.to)return '<div class="msg er">اختار التاريخين</div>';
- if(t<f)return '<div class="msg er">تاريخ النهاية قبل البداية</div>';
- var days=[];var d=new Date(f);
- while(d<=t){days.push(dstr(d));d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)}
- if(days.length>62)return '<div class="msg er">الفترة أطول من 62 يوم. قلل المدة، أو استخدم وضع يوم واحد لأي يوم قديم.</div>';
- var dset={};days.forEach(function(x){dset[x]=1});
- var rows=RROWS.filter(function(r){return dset[r[0]]&&rFilt(r)});
- var by={};rows.forEach(function(r){var k=r[2]+'|'+r[0];by[k]=r});
- var ws={};rows.forEach(function(r){var w=ws[r[2]]||(ws[r[2]]={p:0,a:0,o:0});if(r[3]=='حاضر'){w.p++;w.o+=r[4]}else w.a++});
- var names=Object.keys(ws).sort();
- var tp=0,ta=0,to2=0;names.forEach(function(n){tp+=ws[n].p;ta+=ws[n].a;to2+=ws[n].o});
- var h='<div class="card"><b>الفترة: '+esc(RQ.from)+' إلى '+esc(RQ.to)+'</b> ('+days.length+' يوم)</div>';
- h+='<div class="rcards"><div class="rcard"><div class="n">'+tp+'</div><div class="l">أيام الحضور</div></div><div class="rcard"><div class="n">'+ta+'</div><div class="l">أيام الغياب</div></div><div class="rcard"><div class="n">'+to2+'</div><div class="l">ساعات الأوفرتايم</div></div><div class="rcard"><div class="n">'+names.length+'</div><div class="l">عدد العمال</div></div></div>';
- h+='<div class="rtabw"><table class="rtab rtabsum"><tr><th class="nm">العامل</th><th>حضور</th><th>غياب</th><th>أوفرتايم</th></tr>';
- names.forEach(function(n){var w=ws[n];h+='<tr><td class="nm">'+esc(n)+'</td><td>'+w.p+'</td><td>'+(w.a||'')+'</td><td>'+(w.o||'')+'</td></tr>'});
- h+='<tr><td class="nm"><b>الإجمالي</b></td><td><b>'+tp+'</b></td><td><b>'+ta+'</b></td><td><b>'+to2+'</b></td></tr></table></div>';
- // grid with month groups
- var gr=[];days.forEach(function(x){var dt=pds(x);var k=dt.getFullYear()+'-'+dt.getMonth();
-  if(gr.length&&gr[gr.length-1][0]==k)gr[gr.length-1][1]++;else gr.push([k,1])});
- h+='<div style="height:10px"></div><div class="rtabw"><table class="rtab"><tr><th class="nm" rowspan="2">العامل</th>';
- gr.forEach(function(g){var a=g[0].split('-');h+='<th class="mh" colspan="'+g[1]+'">'+ARM[+a[1]]+' '+a[0]+'</th>'});
- h+='<th rowspan="2">حضور</th><th rowspan="2">غياب</th><th rowspan="2">أوفرتايم</th></tr><tr>';
- days.forEach(function(x){h+='<th>'+pds(x).getDate()+'</th>'});h+='</tr>';
- names.forEach(function(n){var w=ws[n];h+='<tr><td class="nm">'+esc(n)+'</td>';
-  days.forEach(function(x){var r=by[n+'|'+x];var c='',tx='';
-   if(r){if(r[3]=='حاضر'){c='rp';tx=r[4]>0?'✓+'+r[4]:'✓'}else{c='ra';tx='غ'}}
-   h+='<td'+(c?' class="'+c+'"':'')+'>'+tx+'</td>'});
-  h+='<td><b>'+w.p+'</b></td><td>'+(w.a||'')+'</td><td>'+(w.o||'')+'</td></tr>'});
- h+='</table></div>';
- h+='<div class="card" style="margin-top:8px"><small>✓ حاضر · ✓+3 حاضر بأوفرتايم 3 ساعات · غ غايب · الصيانة بتحسب حضور عادي من غير علامة · أي يوم قديم تقدر تشوفه من وضع "يوم واحد"</small></div>';
- return h}
-
-if(!K)ov(0),el('app').innerHTML='<div class="msg er">الرابط ناقص.</div>';else{load();setInterval(function(){if(!document.hidden&&S&&VIEW=='sup')load()},30000)}
+if(!K)ov(0),el('app').innerHTML='<div class="msg er">الرابط ناقص.</div>';else{load();setInterval(function(){if(!document.hidden&&S)load()},30000)}
 </script></body></html>
