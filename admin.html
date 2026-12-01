@@ -61,7 +61,7 @@ td.ra{color:#ff9a9a;background:rgba(192,57,43,.32)!important;font-weight:700}
 var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec";
 var BASE="https://atta-sites-sa.github.io/";
 var K=(new URLSearchParams(location.search).get("k")||"").replace(/[^A-Za-z0-9]/g,"");
-var PAGEVER=36,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?k='+K+'&v='+ver);return true}return false}
+var MNTVIEW=0;var PAGEVER=37,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?k='+K+'&v='+ver);return true}return false}
 var DATA=[],FRESH={},S=(function(){try{return sessionStorage.getItem('as')||''}catch(e){return ''}})();
 function setS(v){S=v;try{if(v)sessionStorage.setItem('as',v);else sessionStorage.removeItem('as')}catch(e){}}
 function el(i){return document.getElementById(i)}
@@ -104,7 +104,7 @@ function fb(s,d){var a=document.createElement('textarea');a.value=s;document.bod
 // ====== كروت الوصول بس: المشرفون + الصيانة + الحضور — إعادة بناء 1/12/2026 ======
 // الحضور والتقارير اتنقلوا للتطبيق الأصلي (Resources). هنا كروت الوصول فقط.
 var MNT=null,MNTPIN='',ATTSLOTS=null,ATTNEWPIN={};
-function load(){if(!DATA.length)ov(1);call('adm_list',[],function(r){DATA=r;loadMnt()},function(m){ov(0);if(m=='LOGIN'){loginScreen('')}else el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function load(){MNTVIEW=0;if(!DATA.length)ov(1);call('adm_list',[],function(r){DATA=r;loadMnt()},function(m){ov(0);if(m=='LOGIN'){loginScreen('')}else el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
 function loadMnt(){call('adm_maintUserGet',[],function(r){if(verChk(r.ver))return;MNT=r;loadSlots()},function(m){MNT=null;loadSlots()})}
 function loadSlots(){call('adm_attSupList',[],function(r){ATTSLOTS=(r&&r.slots)||[];ov(0);draw()},function(m){ATTSLOTS=[];ov(0);draw()})}
 function mntCardHtml(){
@@ -132,7 +132,7 @@ function mntNew(){var q=(MNT&&MNT.exists)?'هيتعمل رابط جديد ليو
 function mntPause(on){if(!confirm(on?'رابط يوزر الصيانة هيتوقف مؤقتًا. تكمل؟':'رابط يوزر الصيانة هيشتغل تاني. تكمل؟'))return;el('mmnt').innerHTML='جاري التنفيذ...';
  call('adm_maintUserPause',[on],function(r){load()},function(m){el('mmnt').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
 var MNTSUPS=[['BASSAM','بسام علي صالح المطري'],['SOBHY','احمد صبحي'],['ASHOUR','عاشور ممدوح'],['IBRAHIM','ابراهيم احمد محمد محمود'],['HAMADA','حمادة عطيه عبد الهادى'],['Ali','على السنوسى'],['OTHER','نوشاد باشير كوتي']];
-function openMaintPanel(){el('app').innerHTML='<div class="ld"><div class="sp"></div>جاري التحميل...</div>';
+function openMaintPanel(){MNTVIEW=1;el('app').innerHTML='<div class="ld"><div class="sp"></div>جاري التحميل...</div>';
  call('adm_maintReport',[],function(r){drawMaint(r)},function(m){el('app').innerHTML='<button class="btn" onclick="load()">رجوع</button><div class="msg er">'+esc(m)+'</div>'})}
 function drawMaint(r){
  var h='<button class="btn" onclick="load()">رجوع</button><div class="card"><span class="nm">جدول الصيانة</span> <small>— كل الطلبات، وتقدر تضيف بنفسك تحت</small><div style="height:8px"></div>';
@@ -181,5 +181,5 @@ function attSupNew(){call('adm_attSupNew',[],function(r){if(r&&r.ok){ATTNEWPIN[r
 function attSupLabel(t){var v=el('sl_'+t).value.trim();call('adm_attSupLabel',[t,v],function(r){if(r&&r.ok){ATTSLOTS=r.slots;draw()}else alert((r&&r.msg)||'ما اتحفظش')},function(m){alert(m)})}
 function attSupPause(t,on){call('adm_attSupPause',[t,on],function(r){if(r&&r.ok){ATTSLOTS=r.slots;draw()}},function(m){alert(m)})}
 
-if(!K)ov(0),el('app').innerHTML='<div class="msg er">الرابط ناقص.</div>';else{load();setInterval(function(){if(!document.hidden&&S)load()},30000)}
+if(!K)ov(0),el('app').innerHTML='<div class="msg er">الرابط ناقص.</div>';else{load();setInterval(function(){if(!document.hidden&&S&&!MNTVIEW)load()},30000)}
 </script></body></html>
