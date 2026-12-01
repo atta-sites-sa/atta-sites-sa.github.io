@@ -16,6 +16,24 @@ small{color:#5b6b7f}
 .cr .wc{position:absolute;inset:14px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#e9f4ff 100%);box-shadow:0 10px 40px rgba(0,0,0,.45)}.cr img{position:absolute;left:50%;top:50%;height:78%;transform:translate(-50%,-50%)}
 .cn .tx{margin-top:26px;font-size:21px;font-weight:bold}.cn .sb{font-size:13px;opacity:.7;margin-top:6px}
 .s-paused{background:#fff0d6;color:#a35b00}
+
+.agwrap{overflow-x:auto;background:#fff;border:1px solid #cfd8e3;border-radius:12px;padding:8px}
+.agrid{border-collapse:collapse;font-size:12px}
+.agrid th,.agrid td{border:1px solid #dde5ef;padding:3px 4px;text-align:center;min-width:26px;white-space:nowrap}
+.agrid th{background:#0f2f57;color:#fff;font-size:11px}
+.agrid td.nm2,.agrid th.nm2{text-align:right;min-width:150px;position:sticky;right:0;background:#fff}
+.agrid th.nm2{background:#0f2f57}
+.acp{color:#12874a;font-weight:bold;cursor:pointer}.aca{color:#c0392b;font-weight:bold;cursor:pointer}.ace{color:#b8c3d4;cursor:pointer}
+.badge{background:#e0a02e;color:#fff;border-radius:6px;font-size:10px;padding:1px 6px;margin-right:4px}
+.dim2 td{opacity:.5}
+.pop{position:fixed;inset:0;background:rgba(8,20,40,.55);display:flex;align-items:center;justify-content:center;z-index:30}
+.popc{background:#fff;border-radius:14px;padding:16px;width:min(340px,92vw)}
+.popc .b2{border:1px solid #cfd8e3;background:#f6f8fb;border-radius:10px;padding:10px;font-size:15px;margin:0 0 6px 6px;cursor:pointer}
+.popc .b2.on{background:#1fa463;border-color:#1fa463;color:#fff;font-weight:bold}
+.popc .b2.ona{background:#d64545;border-color:#d64545;color:#fff;font-weight:bold}
+.ot2{display:inline-flex;align-items:center;gap:6px;border:1px solid #cfd8e3;border-radius:10px;padding:6px 10px;font-size:14px}
+.ot2 b{min-width:20px;text-align:center;color:#a35a17;font-size:16px}
+.ot2 span{cursor:pointer;padding:0 10px;font-size:18px;user-select:none}
 </style><style>body{background:#0f1a2b!important;color:#e6edf7!important}.card{background:#1a2a41!important;border-color:#2d4260!important;color:#e6edf7!important}.nm{color:#fff}
 .box{background:#0f1a2b!important;color:#9fd0ff!important;border:1px solid #2d4260}.btn{background:#22344f!important;color:#e6edf7!important;border-color:#3a5273!important}.pri{background:#ff8a1f!important;color:#101a2a!important;border:0!important;font-weight:bold}
 small{color:#9fb0c6!important}.s-none{background:#2a3a52!important;color:#c5d2e3!important}.s-bound{background:#12432e!important;color:#6fe3a5!important}.s-unbound{background:#4a3a12!important;color:#ffd277!important}.s-locked{background:#4a1d22!important;color:#ff9a9a!important}.s-paused{background:#4a3a12!important;color:#ffd277!important}.msg.er{background:#4a1d22!important;color:#ff9a9a!important}.msg.ok{background:#12432e;color:#6fe3a5}.red{color:#ff8a8a!important}
@@ -98,8 +116,8 @@ function cycleFor(ref,sd){
  var nm=from.getMonth()+1,ny=from.getFullYear();if(nm>11){nm=0;ny++}
  to=new Date(ny,nm,Math.min(sd-1,dim(ny,nm)));
  return [from,to]}
-function setView(v){VIEW=v;if(v=='sup'){load()}else{drawReports()}}
-function nav(){return '<div style="margin-bottom:10px"><button class="btn '+(VIEW=='sup'?'pri':'')+'" onclick="setView(\'sup\')">المشرفون</button> <button class="btn '+(VIEW=='rep'?'pri':'')+'" onclick="setView(\'rep\')">التقارير</button></div>'}
+function setView(v){VIEW=v;if(v=='sup'){load()}else if(v=='att'){attLoad('')}else{drawReports()}}
+function nav(){return '<div style="margin-bottom:10px"><button class="btn '+(VIEW=='sup'?'pri':'')+'" onclick="setView(\'sup\')">المشرفون</button> <button class="btn '+(VIEW=='att'?'pri':'')+'" onclick="setView(\'att\')">الحضور</button> <button class="btn '+(VIEW=='rep'?'pri':'')+'" onclick="setView(\'rep\')">التقارير</button></div>'}
 // ====== DATA ADAPTER ======
 // v1: بيانات وهمية. عشان نوصل الشيت الحقيقي: بدل sampleRows بكول للسيرفر (attReport)
 // يرجع نفس الشكل بالظبط: [التاريخ yyyy-mm-dd, المشروع, العامل, الحالة 'حاضر'|'غايب', ساعات الأوفرتايم]
@@ -113,12 +131,95 @@ function sampleRows(){var out=[];var t=new Date();var ce=cycleFor(t,RCLOSE)[1];
    if(st=='حاضر'){if(rnd01('mt|'+ds+'|'+w)<0.08)pj='صيانة';if(rnd01('ot|'+ds+'|'+w)<0.14)ot=[2,3,4][Math.floor(rnd01('oh|'+ds+'|'+w)*3)]}
    out.push([ds,pj,w,st,ot])})}
  return out}
-var RROWS=sampleRows();
+var RROWS=[];var RLOADED=false;
 var RQ={mode:'period',from:'',to:'',day:'',pj:'',st:'',q:''};
+
+// ====== تاب الحضور (المالك): كشف الفترة + تعديل أي خانة + العمال + يوزرات الحضور ======
+var ATT=null,ATTANCH='',ATTNEWPIN={};
+function attLoad(anchor){ATTANCH=anchor||ATTANCH||'';ov(1);call('adm_attGrid',[ATTANCH],function(r){ATT=r;ov(0);attDraw()},function(m){ov(0);if(m=='LOGIN')loginScreen('');else el('app').innerHTML=nav()+'<div class="msg er">'+esc(m)+'</div>'})}
+function attDays(){var out=[],d=new Date(ATT.period.s+'T00:00:00'),e=new Date(ATT.period.e+'T00:00:00');while(d<=e){out.push(dstr(d));d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)}return out}
+function attTitle(){var M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];var m=+ATT.period.e.slice(5,7);return 'تقرير '+M[m-1]+' '+ATT.period.e.slice(0,4)}
+function attShift(dir){var s=new Date(ATT.period.s+'T00:00:00');s=new Date(s.getFullYear(),s.getMonth()+dir,21);attLoad(dstr(s))}
+function attPick(v){attLoad(v)}
+function attDraw(){
+ var days=attDays(),h=nav();
+ h+='<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+  +'<button class="btn" onclick="attShift(-1)">‹ الفترة اللي فاتت</button>'
+  +'<b>'+attTitle()+'</b> <small>('+ATT.period.s+' ← '+ATT.period.e+')</small>'
+  +'<button class="btn" onclick="attShift(1)">الفترة الجاية ›</button>'
+  +' <input type="date" id="attday" value="'+(ATTANCH||ATT.today)+'" onchange="attPick(this.value)">'
+  +'<button class="btn" onclick="attLoad(ATT.today)">النهارده</button></div>'
+  +'<small>دوس على أي خانة عشان تسجّل أو تعدّل. ✓ = حاضر، ✓+رقم = أوفر تايم، A = غايب، الفاضي = غير مسجّل.</small></div>';
+ h+='<div class="agwrap"><table class="agrid"><tr><th class="nm2">العامل</th>';
+ days.forEach(function(d){h+='<th>'+d.slice(8)+'<br><small style="font-weight:normal">'+d.slice(5,7)+'</small></th>'});
+ h+='</tr>';
+ var ws=ATT.workers.slice();ws.sort(function(a,b){return (b.isSup-a.isSup)||(a.ord-b.ord)});
+ ws.forEach(function(w){
+  h+='<tr'+(w.active?'':' class="dim2"')+'><td class="nm2">'+(w.isSup?'<span class="badge">مشرف</span>':'')+esc(w.name)+(w.code?' <small>#'+esc(w.code)+'</small>':'')+(w.active?'':' <small>(غير نشط)</small>')+'</td>';
+  days.forEach(function(d){var c=ATT.cells[w.name]&&ATT.cells[w.name][d];
+   if(!c)h+='<td class="ace" onclick="attPop(\''+esc(w.name)+'\',\''+d+'\')">·</td>';
+   else if(c.s=='غايب')h+='<td class="aca" title="'+esc(c.by||'')+'" onclick="attPop(\''+esc(w.name)+'\',\''+d+'\')">A</td>';
+   else h+='<td class="acp" title="'+esc(c.by||'')+'" onclick="attPop(\''+esc(w.name)+'\',\''+d+'\')">✓'+(c.ot?'+'+c.ot:'')+'</td>'});
+  h+='</tr>'});
+ h+='</table></div>';
+ h+=attSlotsHtml()+attRosterHtml();
+ el('app').innerHTML=h}
+function attSlotsHtml(){
+ var h='<div class="card"><b>مشرفو الحضور (تطبيق الحضور فقط)</b> <small>— حضور + ملاحظات + طلبات بس، من غير مواقع ولا مستخلصات</small><div style="height:8px"></div>'
+  +'<button class="btn pri" onclick="attSupNew()">+ مشرف حضور جديد (بدون اسم)</button><div id="attslots" style="margin-top:8px">';
+ var sl=(ATT&&ATT.slots)||[];
+ if(!sl.length)h+='<small>مفيش لسه. اعمل واحد وسمّيه بعدين.</small>';
+ sl.forEach(function(s){
+  var lk=EXEC+'?att=1&t='+s.t,pin=ATTNEWPIN[s.t];
+  h+='<div class="box"><b>'+(s.label?esc(s.label):'(بدون اسم لسه)')+'</b> '+(s.paused?'<span class="st s-locked">متوقف</span>':'<span class="st s-bound">شغال</span>')+'<div style="height:6px"></div>'
+   +'اللينك: <span style="direction:ltr;unicode-bidi:embed">'+lk+'</span>'
+   +(pin?'<br>الكود: <b style="font-size:17px">'+pin+'</b> <small>(بيظهر هنا مرة واحدة بس دلوقتي — سجّله)</small>':'<br><small>الكود اتعرض وقت الإنشاء بس.</small>')
+   +'<div style="height:6px"></div><input id="sl_'+s.t+'" placeholder="اسم المشرف" value="'+esc(s.label||'')+'" style="width:180px;display:inline-block;padding:7px;font-size:14px;border:1px solid #cfd8e3;border-radius:8px"> '
+   +'<button class="btn" onclick="attSupLabel(\''+s.t+'\')">حفظ الاسم</button> '
+   +'<button class="btn" onclick="attSupPause(\''+s.t+'\','+(s.paused?'false':'true')+')">'+(s.paused?'تشغيل':'إيقاف')+'</button> '
+   +'<button class="btn" onclick="cp(\''+lk+'\',this)">نسخ اللينك</button></div>'});
+ return h+'</div></div>'}
+function attRosterHtml(){
+ var sl=(ATT&&ATT.slots)||[];
+ var h='<div class="card"><b>العمال ('+ATT.workers.length+')</b> <small>— غير النشط مش بيظهر في تطبيق المشرف، وإرجاعه من هنا بس</small><div style="height:8px"></div>';
+ var ws=ATT.workers.slice();ws.sort(function(a,b){return (b.isSup-a.isSup)||(a.ord-b.ord)});
+ ws.forEach(function(w){
+  h+='<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid #eef2f7">'
+   +'<span style="min-width:220px">'+(w.isSup?'<span class="badge">مشرف</span>':'')+esc(w.name)+(w.code?' <small>#'+esc(w.code)+'</small>':'')+'</span>'
+   +'<button class="btn '+(w.active?'':'pri')+'" onclick="attWActive(\''+esc(w.name)+'\','+(w.active?'false':'true')+')">'+(w.active?'إيقاف (غير نشط)':'إرجاع نشط')+'</button>'
+   +'<select onchange="attWAssign(\''+esc(w.name)+'\',this.value)" style="padding:7px;border:1px solid #cfd8e3;border-radius:8px;font-size:13px">'
+   +'<option value="">— مشرف حضور: مفيش —</option>';
+  sl.forEach(function(s){h+='<option value="'+s.t+'"'+(w.sup===s.t?' selected':'')+'>'+esc(s.label||('يوزر '+s.t.slice(0,5)))+'</option>'});
+  h+='</select></div>'});
+ h+='<div style="height:8px"></div><input id="nwn" placeholder="اسم عامل جديد" style="width:200px;padding:8px;border:1px solid #cfd8e3;border-radius:8px"> <input id="nwc" placeholder="الرقم الوظيفي" style="width:110px;padding:8px;border:1px solid #cfd8e3;border-radius:8px"> <button class="btn" onclick="attWAdd()">إضافة</button>';
+ return h+'</div>'}
+function attSupNew(){call('adm_attSupNew',[],function(r){if(r&&r.ok){ATTNEWPIN[r.t]=r.pin;ATT.slots=r.slots;attDraw();alert('اتعمل يوزر جديد. اللينك والكود ظاهرين في الكارت — سجّل الكود دلوقتي.')}},function(m){alert(m)})}
+function attSupLabel(t){var v=el('sl_'+t).value.trim();call('adm_attSupLabel',[t,v],function(r){if(r&&r.ok){ATT.slots=r.slots;attDraw()}else alert((r&&r.msg)||'ما اتحفظش')},function(m){alert(m)})}
+function attSupPause(t,on){call('adm_attSupPause',[t,on],function(r){if(r&&r.ok){ATT.slots=r.slots;attDraw()}},function(m){alert(m)})}
+function attWActive(n,on){call('adm_attWorker',[n,on,''],function(r){if(r&&r.ok){ATT.workers=r.workers;attDraw()}else alert((r&&r.msg)||'ما اتحفظش')},function(m){alert(m)})}
+function attWAssign(n,tok){var w=null;ATT.workers.forEach(function(x){if(x.name===n)w=x});call('adm_attWorker',[n,w?w.active:true,tok],function(r){if(r&&r.ok){ATT.workers=r.workers;attDraw()}else alert((r&&r.msg)||'ما اتحفظش')},function(m){alert(m)})}
+function attWAdd(){var n=el('nwn').value.trim(),c=el('nwc').value.trim();if(!n)return;call('adm_attAddWorker',[n,c,'',''],function(r){if(r&&r.ok){ATT.workers=r.workers;attDraw()}else alert((r&&r.msg)||'ما اتحفظش')},function(m){alert(m)})}
+var ATP=null;
+function attPop(w,d){var c=ATT.cells[w]&&ATT.cells[w][d];ATP={w:w,d:d,s:c?c.s:'',ot:c?(c.ot||0):0,by:c?c.by:''};
+ var h='<div class="pop" onclick="if(event.target===this)attClose()"><div class="popc"><b>'+esc(w)+'</b><div><small>'+d+(ATP.by?' — اتسجّل بواسطة '+esc(ATP.by):'')+'</small></div><div style="height:10px"></div>'
+ +'<button class="b2'+(ATP.s=='حاضر'?' on':'')+'" onclick="attPS(\'حاضر\')">✓ حاضر</button>'
+ +'<button class="b2'+(ATP.s=='غايب'?' ona':'')+'" onclick="attPS(\'غايب\')">A غايب</button>'
+ +'<div class="ot2">أوفر تايم <span onclick="attOT(-1)">−</span><b id="atpot">'+ATP.ot+'</b><span onclick="attOT(1)">+</span></div>'
+ +'<div style="height:12px"></div><button class="btn pri" onclick="attSave()">حفظ</button> '
+ +'<button class="btn" onclick="attDel()">مسح (غير مسجّل)</button> '
+ +'<button class="btn" onclick="attClose()">إلغاء</button><div id="atpm"></div></div></div>';
+ var dv=document.createElement('div');dv.id='atpop';dv.innerHTML=h;document.body.appendChild(dv)}
+function attPS(s){ATP.s=s;if(s=='غايب'){ATP.ot=0;el('atpot').textContent='0'}var bs=document.querySelectorAll('#atpop .b2');bs[0].className='b2'+(s=='حاضر'?' on':'');bs[1].className='b2'+(s=='غايب'?' ona':'')}
+function attOT(d){if(ATP.s!='حاضر')ATP.s='حاضر';ATP.ot=Math.min(12,Math.max(0,(ATP.ot||0)+d));el('atpot').textContent=ATP.ot;attPS('حاضر')}
+function attSave(){if(!ATP.s){el('atpm').innerHTML='<div class="msg er">اختار حاضر أو غايب</div>';return}
+ call('adm_attSet',[ATP.d,ATP.w,ATP.s,ATP.ot],function(r){if(r&&r.ok){attClose();attLoad(ATTANCH)}else el('atpm').innerHTML='<div class="msg er">'+esc((r&&r.msg)||'ما اتحفظش')+'</div>'},function(m){el('atpm').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function attDel(){call('adm_attClear',[ATP.d,ATP.w],function(r){if(r&&r.ok){attClose();attLoad(ATTANCH)}},function(m){el('atpm').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function attClose(){var p=el('atpop');if(p)p.remove();ATP=null}
+
 function drawReports(){
+ if(!RLOADED){el('app').innerHTML=nav()+'<div class="card">جاري تحميل الحضور من الشيت...</div>';call('adm_attReport',[],function(r){RROWS=(r&&r.rows)||[];RLOADED=true;drawReports()},function(m){if(m=='LOGIN')loginScreen('');else el('app').innerHTML=nav()+'<div class="msg er">'+esc(m)+'</div>'});return}
  if(!RQ.from){var c=cycleFor(new Date(),RCLOSE);RQ.from=dstr(c[0]);RQ.to=dstr(c[1])}if(!RQ.day)RQ.day=dstr(new Date())
  var h=nav();
- h+='<div class="rbanner">نموذج تجريبي - كل الأسماء والأرقام وهمية لعرض الشكل بس</div>';
  h+='<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
   +'<button class="btn '+(RQ.mode=='period'?'pri':'')+'" onclick="rMode(\'period\')">فترة</button>'
   +'<button class="btn '+(RQ.mode=='day'?'pri':'')+'" onclick="rMode(\'day\')">يوم واحد</button>'
