@@ -14,6 +14,8 @@ td{padding:6px;border:1px solid #e1e8f0;font-size:13.5px;vertical-align:top}
 tr:nth-child(even) td{background:#f7fafd}
 .tw{overflow-x:auto;background:#fff;border:1px solid #cfd8e3;border-radius:12px}
 .din{width:130px;padding:7px;font-size:13.5px}
+.tin{width:120px;padding:7px;font-size:13px;border:1px solid #cfd8e3;border-radius:8px;font-family:inherit}
+select.tin{width:130px;background:#fff}
 .st{border:1px solid #cfd8e3;background:#f6f8fb;border-radius:8px;padding:6px 8px;font-size:13px;cursor:pointer;margin:0 0 4px;display:inline-block}
 .st.on-tm{background:#1fa463;border-color:#1fa463;color:#fff;font-weight:bold}
 .st.on-mt{background:#d64545;border-color:#d64545;color:#fff;font-weight:bold}
@@ -33,16 +35,17 @@ function el(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function call(fn,args,ok,bad){fetch(EXEC+'?api='+fn+'&t='+encodeURIComponent(T)+'&d='+encodeURIComponent(dev())+'&a='+encodeURIComponent(JSON.stringify(args||[])),{credentials:'omit'}).then(function(r){return r.json()}).then(function(j){if(j.err)(bad||alert)(j.err);else ok(j.r)}).catch(function(){(bad||alert)('مفيش اتصال، جرب تاني')})}
 function start(){if(!T){el('app').innerHTML='<div class="card"><div class="msg er">الرابط ناقص. اطلب رابط جديد.</div></div>';return}
- call('maintUserStart',[],function(r){if(r.need){pinScreen(r.msg||'')}else draw(r.rows||[])},function(m){el('app').innerHTML='<div class="card"><div class="msg er">'+esc(m)+'</div></div>'})}
+ call('maintUserStart',[],function(r){if(r.need){pinScreen(r.msg||'')}else{window.__sups=r.sups||[];window.__defm=r.defMaint||'';draw(r.rows||[])}},function(m){el('app').innerHTML='<div class="card"><div class="msg er">'+esc(m)+'</div></div>'})}
 function pinScreen(m){el('app').innerHTML='<div class="card"><b>اكتب الكود اللي اتبعتلك</b><div style="height:8px"></div><input id="pin" type="tel" inputmode="numeric" maxlength="10" placeholder="الكود"><div style="height:10px"></div><button class="pri" onclick="sendPin()">دخول</button><div id="pm">'+(m?'<div class="msg er">'+esc(m)+'</div>':'')+'</div></div>';var i=el('pin');if(i)i.focus()}
 function sendPin(){var p=el('pin').value.trim();call('auth',[p],function(r){if(r.ok)start();else el('pm').innerHTML='<div class="msg er">'+esc(r.msg)+'</div>'},function(m){el('pm').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
 function stBtn(row,st,cur){var cls=st==='تم'?'on-tm':(st==='ما تمش'?'on-mt':'on-wt');return '<button class="st'+(cur===st?' '+cls:'')+'" onclick="setSt('+row+',\''+st+'\')">'+st+'</button>'}
+function supOpts(cur){var sel=cur||window.__defm||'';return (window.__sups||[]).map(function(n){return '<option value="'+esc(n)+'"'+(n===sel?' selected':'')+'>'+esc(n)+'</option>'}).join('')}
 function draw(rows){
  if(!rows.length){el('app').innerHTML='<div class="card"><div class="msg ok">مفيش طلبات صيانة مسجلة لسه.</div></div>';return}
- var h='<div class="tw"><table><tr><th>الموقع</th><th>تاريخ الطلب</th><th>الطلب بواسطة</th><th>الأغراض المطلوبة</th><th>تاريخ الزيارة</th><th>تاريخ الصيانة</th><th>الموقف العام</th><th></th></tr>';
+ var h='<div class="tw"><table><tr><th>الموقع</th><th>تاريخ الطلب</th><th>الطلب بواسطة</th><th>الصيانة بواسطة</th><th>الأغراض المطلوبة</th><th>تاريخ الزيارة</th><th>تاريخ الصيانة</th><th>الموقف العام</th><th></th></tr>';
  rows.forEach(function(r){
-  h+='<tr><td><b>'+esc(r.site)+'</b>'+(r.visitBy?'<div class="dim">الصيانة: '+esc(r.visitBy)+'</div>':'')+'</td>'
-   +'<td>'+esc(r.reqDate)+'</td><td>'+esc(r.reqBy)+'</td><td>'+esc(r.items)+'</td>'
+  h+='<tr><td><b>'+esc(r.site)+'</b></td>'
+   +'<td>'+esc(r.reqDate)+'</td><td><input class="tin" id="q'+r.row+'" value="'+esc(r.reqBy)+'" placeholder="اسم الطالب"></td><td><select class="tin" id="w'+r.row+'">'+supOpts(r.visitBy)+'</select></td><td>'+esc(r.items)+'</td>'
    +'<td><input class="din" type="date" id="v'+r.row+'" value="'+esc(r.visit)+'"></td>'
    +'<td><input class="din" type="date" id="d'+r.row+'" value="'+esc(r.doneDate)+'"></td>'
    +'<td id="s'+r.row+'">'+stBtn(r.row,'تم',r.status)+stBtn(r.row,'ما تمش',r.status)+stBtn(r.row,'وايتنج',r.status)+'</td>'
@@ -53,11 +56,11 @@ function setSt(row,st){var r=(window.__rows||[]).find(function(x){return x.row==
  el('s'+row).innerHTML=stBtn(row,'تم',st)+stBtn(row,'ما تمش',st)+stBtn(row,'وايتنج',st)}
 function saveRow(row){var r=(window.__rows||[]).find(function(x){return x.row===row});if(!r)return;
  var b=el('b'+row),m=el('m'+row);b.disabled=true;m.textContent='جاري الحفظ...';
- var v=el('v'+row).value,dn=el('d'+row).value;
+ var v=el('v'+row).value,dn=el('d'+row).value,q=el('q'+row).value.trim(),mb=el('w'+row).value;
  var seq=[];
- if(v!==r.visit)seq.push(['visit',v]);if(dn!==r.doneDate)seq.push(['done',dn]);if(r.status!==r.status0)seq.push(['status',r.status]);
+ if(q!==r.reqBy)seq.push(['reqBy',q]);if(mb!==(r.visitBy||window.__defm||''))seq.push(['maintBy',mb]);if(v!==r.visit)seq.push(['visit',v]);if(dn!==r.doneDate)seq.push(['done',dn]);if(r.status!==r.status0)seq.push(['status',r.status]);
  if(!seq.length){b.disabled=false;m.textContent='مفيش تغيير';return}
- var i=0;function next(){if(i>=seq.length){r.visit=v;r.doneDate=dn;r.status0=r.status;b.disabled=false;m.textContent='اتحفظ ✓';return}
+ var i=0;function next(){if(i>=seq.length){r.visit=v;r.doneDate=dn;r.status0=r.status;r.reqBy=q;r.visitBy=mb;b.disabled=false;m.textContent='اتحفظ ✓';return}
   var f=seq[i];call('maintUserSet',[row,f[0],f[1]],function(x){if(x.ok){i++;next()}else{b.disabled=false;m.textContent=x.msg||'ما اتحفظش'}},function(e){b.disabled=false;m.textContent='مفيش اتصال'})}
  next()}
 start();
