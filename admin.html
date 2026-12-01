@@ -134,9 +134,9 @@ function maintHtml(r){
  r.rows.forEach(function(x){var st=x.status||'';var col=st=='تم'?'#1fa463':(st=='ما تمش'?'#d64545':(st=='وايتنج'?'#e0a02e':'#33445c'));
   h+='<tr><td>'+esc(x.site)+'</td><td>'+esc(x.reqDate)+'</td><td>'+esc(x.reqBy)+'</td><td>'+esc(x.visit)+'</td><td>'+esc(x.visitBy)+'</td><td style="text-align:right">'+esc(x.items)+'</td><td>'+esc(x.doneDate)+'</td><td style="background:'+col+';color:#fff;font-weight:700">'+esc(st||'-')+'</td></tr>'});
  h+='</table></div>';
- h+='<div style="height:12px"></div><div class="card" style="background:#fff3d6;border:1px solid #d9b36a;color:#7a4a12"><b>سجل التحويل والتنفيذ</b>';
+ h+='<div style="height:12px"></div><div class="card" style="background:#fff3d6!important;border:1px solid #d9b36a;color:#7a4a12!important"><b>سجل التحويل والتنفيذ</b>';
  if(!r.logs.length)h+='<div style="margin-top:6px;color:#a9834f">لا توجد أحداث بعد</div>';
- r.logs.slice().reverse().forEach(function(g){h+='<div style="border-top:1px solid #e7cf9d;padding:5px 2px;font-size:13px"><span style="opacity:.75" dir="ltr">'+esc(g.when)+'</span> : '+esc(g.text)+'</div>'});
+ r.logs.slice().reverse().forEach(function(g){h+='<div style="border-top:1px solid #e7cf9d;padding:5px 2px;font-size:13px;color:#7a4a12"><span style="opacity:.75" dir="ltr">'+esc(g.when)+'</span> : '+esc(g.text)+'</div>'});
  h+='</div>';
  return h}
 
