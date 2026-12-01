@@ -116,8 +116,30 @@ function cycleFor(ref,sd){
  var nm=from.getMonth()+1,ny=from.getFullYear();if(nm>11){nm=0;ny++}
  to=new Date(ny,nm,Math.min(sd-1,dim(ny,nm)));
  return [from,to]}
-function setView(v){VIEW=v;if(v=='sup'){load()}else if(v=='att'){attLoad('')}else{drawReports()}}
-function nav(){return '<div style="margin-bottom:10px"><button class="btn '+(VIEW=='sup'?'pri':'')+'" onclick="setView(\'sup\')">المشرفون</button> <button class="btn '+(VIEW=='att'?'pri':'')+'" onclick="setView(\'att\')">الحضور</button> <button class="btn '+(VIEW=='rep'?'pri':'')+'" onclick="setView(\'rep\')">التقارير</button></div>'}
+function setView(v){VIEW=v;if(v=='sup'){load()}else if(v=='att'){attLoad('')}else if(v=='mnt'){drawMaint()}else{drawReports()}}
+function nav(){return '<div style="margin-bottom:10px"><button class="btn '+(VIEW=='sup'?'pri':'')+'" onclick="setView(\'sup\')">المشرفون</button> <button class="btn '+(VIEW=='att'?'pri':'')+'" onclick="setView(\'att\')">الحضور</button> <button class="btn '+(VIEW=='rep'?'pri':'')+'" onclick="setView(\'rep\')">التقارير</button> <button class="btn '+(VIEW=='mnt'?'pri':'')+'" onclick="setView(\'mnt\')">الصيانة (تجريبي)</button></div>'}
+
+// ====== الصيانة (تجريبي): عرض للمالك من تاب «صيانة» في الشيت الأصلي + سجل التحويل/التنفيذ ======
+function drawMaint(){
+ var h=nav();
+ h+='<div class="rbanner">الصيانة (تجريبي): البيانات مباشرة من تاب «صيانة» في الشيت الأصلي. سجل التحويل والتنفيذ تحت الجدول بنفس اللون المميز.</div>';
+ h+='<div id="mout"><div class="ld" style="padding:20px"><div class="sp"></div></div></div>';
+ el('app').innerHTML=h;
+ call('adm_maintReport',[],function(r){el('mout').innerHTML=maintHtml(r)},function(m){if(m=='LOGIN')loginScreen('');else el('mout').innerHTML='<div class="msg er">'+esc(m)+'</div>'});
+}
+function maintHtml(r){
+ if(!r||!r.found)return '<div class="msg er">تاب «صيانة» مش موجود في الشيت الأصلي.</div>';
+ var h='<div class="rtabw"><table class="rtab"><tr><th>رقم الموقع</th><th>تاريخ الطلب</th><th>الطلب بواسطة</th><th>تاريخ الزيارة</th><th>الزيارة/الصيانة بواسطة</th><th>الأغراض المطلوبة</th><th>تاريخ الصيانة</th><th>الموقف العام</th></tr>';
+ if(!r.rows.length)h+='<tr><td colspan="8" style="color:#8aa">لا توجد طلبات صيانة بعد</td></tr>';
+ r.rows.forEach(function(x){var st=x.status||'';var col=st=='تم'?'#1fa463':(st=='ما تمش'?'#d64545':(st=='وايتنج'?'#e0a02e':'#33445c'));
+  h+='<tr><td>'+esc(x.site)+'</td><td>'+esc(x.reqDate)+'</td><td>'+esc(x.reqBy)+'</td><td>'+esc(x.visit)+'</td><td>'+esc(x.visitBy)+'</td><td style="text-align:right">'+esc(x.items)+'</td><td>'+esc(x.doneDate)+'</td><td style="background:'+col+';color:#fff;font-weight:700">'+esc(st||'-')+'</td></tr>'});
+ h+='</table></div>';
+ h+='<div style="height:12px"></div><div class="card" style="background:#fff3d6;border:1px solid #d9b36a;color:#7a4a12"><b>سجل التحويل والتنفيذ</b>';
+ if(!r.logs.length)h+='<div style="margin-top:6px;color:#a9834f">لا توجد أحداث بعد</div>';
+ r.logs.slice().reverse().forEach(function(g){h+='<div style="border-top:1px solid #e7cf9d;padding:5px 2px;font-size:13px"><span style="opacity:.75" dir="ltr">'+esc(g.when)+'</span> : '+esc(g.text)+'</div>'});
+ h+='</div>';
+ return h}
+
 // ====== DATA ADAPTER ======
 // v1: بيانات وهمية. عشان نوصل الشيت الحقيقي: بدل sampleRows بكول للسيرفر (attReport)
 // يرجع نفس الشكل بالظبط: [التاريخ yyyy-mm-dd, المشروع, العامل, الحالة 'حاضر'|'غايب', ساعات الأوفرتايم]
