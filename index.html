@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>Site Management</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
+<style>.kb{border-color:#cfd8e3}.kb.on{background:#0f2f57;color:#fff;border-color:#0f2f57}
 *{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#eef2f7;color:#12263f;font-size:16px}
 .hd{background:#0f2f57;color:#fff;padding:16px;font-size:20px;font-weight:bold}.hd small{display:block;font-size:12px;font-weight:normal;opacity:.8;margin-top:2px}
 .w{padding:12px;max-width:760px;margin:0 auto}
@@ -77,12 +77,14 @@ function draw(o){OP=o;el('sub').innerHTML='<b style="font-size:16px;color:#cfe0f
  h+='</table></div><div class="card"><b>طلبات / ملاحظات على العملية دي</b><div style="height:8px"></div><textarea id="on" placeholder="اكتب الطلب أو الملاحظة"></textarea><div style="height:8px"></div><button class="btn pri" onclick="sendNote('+CUR+')">ابعت</button><div id="nm"></div></div>';
  el('app').innerHTML=h;if(NT){el('nm').insertAdjacentHTML('afterend','<div id="ol"></div>');notesLoad(CUR)}}
 function editNote(ri){var r=OP.rows[ri],d=document.createElement('div');d.className='ov';d.id='ov';
- d.innerHTML='<div class="card"><b>ملاحظة على '+esc(r.code)+'</b><div style="height:8px"></div><textarea id="nt" placeholder="مثال: الزجاج مكسور / غيّر الزجاج"></textarea><div style="height:8px"></div><button class="btn pri" id="nsv">حفظ</button><button class="btn" id="ncl" style="text-align:center">إلغاء</button><div id="nmm"></div></div>';
+ d.innerHTML='<div class="card"><b>ملاحظة على '+esc(r.code)+'</b><div style="height:8px"></div><textarea id="nt" placeholder="مثال: الزجاج مكسور / غيّر الزجاج"></textarea><div style="height:8px"></div><div id="kd" style="display:flex;gap:8px;margin-bottom:8px"><button class="btn kb on" id="kn" style="flex:1;text-align:center;margin:0">📝 ملاحظة</button><button class="btn kb" id="kr" style="flex:1;text-align:center;margin:0">📦 طلب</button></div><div class="sub" id="kh" style="font-size:12px;color:#667;margin-bottom:8px">ملاحظة: تتسجل للمتابعة فقط</div><button class="btn pri" id="nsv">حفظ</button><button class="btn" id="ncl" style="text-align:center">إلغاء</button><div id="nmm"></div></div>';
  document.body.appendChild(d);var ta=el('nt');ta.value=r.note||'';ta.focus();
  el('ncl').onclick=function(){document.body.removeChild(d)};
- el('nsv').onclick=function(){var v=ta.value.trim();if(v===(r.note||'')){document.body.removeChild(d);return}
+ var KIND='n';function pk(k){KIND=k;el('kn').className='btn kb'+(k==='n'?' on':'');el('kr').className='btn kb'+(k==='r'?' on':'');el('kh').textContent=k==='n'?'ملاحظة: تتسجل للمتابعة فقط':'طلب: يوصل لإدارة المشاريع كطلب يحتاج تنفيذ'}
+ el('kn').onclick=function(){pk('n')};el('kr').onclick=function(){pk('r')};
+ el('nsv').onclick=function(){var v=ta.value.trim();if(v===(r.note||'')&&KIND==='n'){document.body.removeChild(d);return}
   el('nsv').disabled=true;el('nmm').innerHTML='جاري الحفظ...';
-  run('setNote',[OP.name,r.row,OP.ci,OP.nc,r.code,v],function(x){if(x.ok){r.note=v;var b=el('n'+ri);b.className='nb'+(v?' has':' em');b.textContent=v?'📝 ✎':'📝 ملاحظة';b.parentNode.classList.toggle('hn',!!(NT&&v));if(NT)cset('op:'+OP.name,OP);document.body.removeChild(d)}else{el('nsv').disabled=false;el('nmm').innerHTML='<div class="msg er">'+esc(x.msg||'ما اتحفظش')+'</div>'}},function(e){el('nsv').disabled=false;el('nmm').innerHTML='<div class="msg er">ما اتحفظش: '+esc(e.message||e)+'</div>'})}}
+  run('setNote',[OP.name,r.row,OP.ci,OP.nc,r.code,v,KIND],function(x){if(x.ok){r.note=v;var b=el('n'+ri);b.className='nb'+(v?' has':' em');b.textContent=v?'📝 ✎':'📝 ملاحظة';b.parentNode.classList.toggle('hn',!!(NT&&v));if(NT)cset('op:'+OP.name,OP);document.body.removeChild(d)}else{el('nsv').disabled=false;el('nmm').innerHTML='<div class="msg er">'+esc(x.msg||'ما اتحفظش')+'</div>'}},function(e){el('nsv').disabled=false;el('nmm').innerHTML='<div class="msg er">ما اتحفظش: '+esc(e.message||e)+'</div>'})}}
 function tick(ri,si){var r=OP.rows[ri],v=!r.cells[si];if(!v&&!confirm('تلغي العلامة؟'))return;
  var bt=el('c'+ri+'_'+si);function paint(x){r.cells[si]=x;bt.className='cell'+(x?' g':'');bt.textContent=x?'✓':'';bt.style.opacity=1}
  paint(v);bt.style.opacity=.55;var cnt=(window.PEND=(window.PEND||0)+1);
