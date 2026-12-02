@@ -139,13 +139,27 @@ function drawMaint(r){
  if(!r||!r.found){h+='<div class="msg er">تاب الصيانة مش موجود</div>'}
  else if(!r.rows.length){h+='<small>مفيش طلبات لسه.</small>'}
  else{
-  h+='<div style="overflow-x:auto;border:1px solid #3a5273;border-radius:12px;background:#0f1f38"><table style="border-collapse:collapse;width:100%;min-width:680px;font-size:15px"><tr>';
-  ['الموقع','تاريخ الطلب','الطلب من','الزيارة','موجّه لـ','الأغراض المطلوبة','تاريخ الصيانة','الموقف'].forEach(function(t){h+='<th style="background:#1f4e79 !important;color:#fff !important;padding:10px 8px;font-size:14px;border:1px solid #3a5273;white-space:normal">'+t+'</th>'});
+  window.__mrows=r.rows;
+  var IS='background:#0f1a2b;color:#e6edf7;border:1px solid #3a5273;border-radius:8px;padding:6px;font-size:14px;font-family:inherit;width:100%';
+  var TH='background:#1f4e79 !important;color:#fff !important;padding:10px 8px;font-size:14px;border:1px solid #3a5273;white-space:nowrap';
+  h+='<div style="overflow:auto;max-height:75vh;border:1px solid #3a5273;border-radius:12px;background:#0f1f38"><table style="border-collapse:separate;border-spacing:0;width:100%;min-width:1180px;font-size:14px"><tr>';
+  ['الموقع','تاريخ الطلب','الطلب من','الزيارة','موجّه لـ','الأغراض المطلوبة','موقف الأغراض','تاريخ الصيانة','الموقف',''].forEach(function(t){h+='<th style="position:sticky;top:0;z-index:3;'+TH+'">'+t+'</th>'});
   h+='</tr>';
-  r.rows.forEach(function(x,ri){var st=x.status||'';var sc=st=='تم'?'#12874a':(st=='ما تمش'?'#c0392b':'#b8860b');
-   var bg=ri%2?'#14294a':'#0f1f38';
-   var td='padding:10px 8px;border:1px solid #2d4260;vertical-align:top;white-space:normal;line-height:1.6;background:'+bg+' !important;color:#e6edf7';
-   h+='<tr><td style="'+td+';font-weight:bold">'+esc(x.site)+'</td><td style="'+td+';white-space:nowrap">'+esc(x.reqDate)+'</td><td style="'+td+'">'+esc(x.reqBy)+'</td><td style="'+td+';white-space:nowrap">'+esc(x.visit)+'</td><td style="'+td+'">'+esc(x.visitBy||'بسام (افتراضي)')+'</td><td style="'+td+';min-width:160px">'+esc(x.items)+'</td><td style="'+td+';white-space:nowrap">'+esc(x.doneDate)+'</td><td style="'+td+';text-align:center"><span style="display:inline-block;background:'+sc+' !important;color:#fff !important;border-radius:999px;padding:4px 12px;font-weight:bold;white-space:nowrap">'+esc(st)+'</span></td></tr>'});
+  r.rows.forEach(function(x,ri){var bg=ri%2?'#14294a':'#0f1f38';
+   var td='padding:8px;border:1px solid #2d4260;vertical-align:top;background:'+bg+' !important;color:#e6edf7';
+   var opts='<option value="">بسام (افتراضي)</option>'+MNTSUPS.map(function(s){return '<option value="'+esc(s[1])+'"'+(s[1]===x.visitBy?' selected':'')+'>'+esc(s[1])+'</option>'}).join('');
+   var sts=['تم','ما تمش','وايتنج'].map(function(s){return '<option'+(s===(x.status||'وايتنج')?' selected':'')+'>'+s+'</option>'}).join('');
+   var ord=x.itemsState==='تم الطلب';
+   h+='<tr><td style="'+td+';min-width:130px"><input style="'+IS+'" id="ms'+x.row+'" value="'+esc(x.site)+'"></td>'
+    +'<td style="'+td+'"><input type="date" style="'+IS+'" id="mr'+x.row+'" value="'+esc(x.reqDate)+'"></td>'
+    +'<td style="'+td+'"><input style="'+IS+'" id="mb'+x.row+'" value="'+esc(x.reqBy)+'"></td>'
+    +'<td style="'+td+'"><input type="date" style="'+IS+'" id="mv'+x.row+'" value="'+esc(x.visit)+'"></td>'
+    +'<td style="'+td+'"><select style="'+IS+'" id="mw'+x.row+'">'+opts+'</select></td>'
+    +'<td style="'+td+';min-width:200px"><textarea style="'+IS+';min-height:56px" id="mi'+x.row+'">'+esc(x.items)+'</textarea></td>'
+    +'<td style="'+td+';text-align:center"><button id="mo'+x.row+'" data-v="'+(ord?'تم الطلب':'لم يتم الطلب')+'" onclick="mntTogOrd('+x.row+')" style="border:0;border-radius:999px;padding:6px 12px;font-weight:bold;color:#fff;cursor:pointer;background:'+(ord?'#12874a':'#c0392b')+'">'+(ord?'تم الطلب':'لم يتم الطلب')+'</button></td>'
+    +'<td style="'+td+'"><input type="date" style="'+IS+'" id="md'+x.row+'" value="'+esc(x.doneDate)+'"></td>'
+    +'<td style="'+td+'"><select style="'+IS+'" id="mt'+x.row+'">'+sts+'</select></td>'
+    +'<td style="'+td+';white-space:nowrap"><button class="btn pri" style="padding:8px 14px" id="mx'+x.row+'" onclick="mntSaveRow('+x.row+')">حفظ</button><div id="mm'+x.row+'" style="font-size:12px;margin-top:4px"></div></td></tr>'});
   h+='</table></div>'}
  h+='</div><div class="card"><span class="nm">إضافة طلب صيانة</span> <small>— الموقع هو الإجباري بس</small><div style="height:8px"></div>'
   +'<input id="mns" placeholder="الموقع / رقم الموقع *">'
@@ -158,6 +172,20 @@ function drawMaint(r){
  if(r&&r.logs&&r.logs.length){h+='<div class="card"><span class="nm">سجل الصيانة</span><div style="height:6px"></div>';
   r.logs.slice(-15).reverse().forEach(function(g){h+='<div style="font-size:13px;border-bottom:1px solid #2d4260;padding:4px 0">'+esc(g.when)+' — '+esc(g.text)+'</div>'});h+='</div>'}
  el('app').innerHTML=h}
+
+function mntTogOrd(row){var b=el('mo'+row),m=el('mm'+row),cur=b.getAttribute('data-v'),nv=cur==='تم الطلب'?'لم يتم الطلب':'تم الطلب';
+ b.disabled=true;m.textContent='...';
+ call('adm_maintSet',[row,'itemsState',nv],function(x){b.disabled=false;if(x&&x.ok){b.setAttribute('data-v',nv);b.textContent=nv;b.style.background=nv==='تم الطلب'?'#12874a':'#c0392b';m.textContent='اتحفظ ✓'}else m.textContent=(x&&x.msg)||'ما اتحفظش'},function(e){b.disabled=false;m.textContent=e})}
+function mntSaveRow(row){var r=(window.__mrows||[]).find(function(x){return x.row===row});if(!r)return;
+ var b=el('mx'+row),m=el('mm'+row);
+ var cur={site:el('ms'+row).value.trim(),reqDate:el('mr'+row).value,reqBy:el('mb'+row).value.trim(),visit:el('mv'+row).value,maintBy:el('mw'+row).value,items:el('mi'+row).value.trim(),done:el('md'+row).value,status:el('mt'+row).value};
+ var old={site:r.site,reqDate:r.reqDate,reqBy:r.reqBy,visit:r.visit,maintBy:r.visitBy||'',items:r.items,done:r.doneDate,status:r.status||'وايتنج'};
+ var seq=[];Object.keys(cur).forEach(function(k){if(cur[k]!==old[k])seq.push([k,cur[k]])});
+ if(!seq.length){m.textContent='مفيش تغيير';return}
+ b.disabled=true;m.textContent='جاري الحفظ...';var i=0;
+ function next(){if(i>=seq.length){r.site=cur.site;r.reqDate=cur.reqDate;r.reqBy=cur.reqBy;r.visit=cur.visit;r.visitBy=cur.maintBy;r.items=cur.items;r.doneDate=cur.done;r.status=cur.status;b.disabled=false;m.textContent='اتحفظ ✓';return}
+  var f=seq[i];call('adm_maintSet',[row,f[0],f[1]],function(x){if(x&&x.ok){i++;next()}else{b.disabled=false;m.textContent=(x&&x.msg)||'ما اتحفظش'}},function(e){b.disabled=false;m.textContent=e})}
+ next()}
 function mntAdd(){var site=el('mns').value.trim(),reqBy=el('mnb').value.trim(),items=el('mni').value.trim(),sup=el('mnw').value;
  if(!site){el('mnam').innerHTML='<div class="msg er">اكتب الموقع الأول</div>';return}
  el('mnam').innerHTML='جاري الإضافة...';
