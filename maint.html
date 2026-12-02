@@ -12,7 +12,9 @@ table{border-collapse:collapse;width:100%;background:#fff;border:1px solid #d7e0
 th{background:#0f2f57;color:#fff;padding:10px 8px;font-size:12.5px;border-left:1px solid #1d4e79;border-bottom:3px solid #1d6fd6}
 td{padding:9px 7px;border:1px solid #d7e0ec;font-size:13.5px;vertical-align:top}
 tr:nth-child(even) td{background:#f3f6fa}td b{color:#0f2f57}
-.tw{overflow-x:auto;background:#fff;border:1px solid #d7e0ec;border-radius:12px;box-shadow:0 1px 4px rgba(15,47,87,.08)}
+.tw{overflow:auto;max-height:78vh;background:#fff;border:1px solid #d7e0ec;border-radius:12px;box-shadow:0 1px 4px rgba(15,47,87,.08)}
+th{position:sticky;top:0;z-index:3}th:first-child{right:0;z-index:5}
+td:first-child{position:sticky;right:0;z-index:2;background:#fff;box-shadow:-2px 0 0 #d7e0ec}tr:nth-child(even) td:first-child{background:#f3f6fa}
 .din{width:130px;padding:7px;font-size:13.5px}
 .tin{width:120px;padding:7px;font-size:13px;border:1px solid #cfd8e3;border-radius:8px;font-family:inherit}
 select.tin{width:130px;background:#fff}
