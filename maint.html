@@ -50,24 +50,27 @@ function draw(rows){
  if(!rows.length){el('app').innerHTML=h+'<div class="card"><div class="msg ok">مفيش طلبات صيانة مسجلة لسه.</div></div>';return}
  h+='<div class="tw"><table><tr><th>الموقع</th><th>تاريخ الطلب</th><th>الطلب بواسطة</th><th>الصيانة بواسطة</th><th>الأغراض المطلوبة</th><th>موقف الأغراض</th><th>تاريخ الزيارة</th><th>تاريخ الصيانة</th><th>الموقف العام</th><th></th></tr>';
  rows.forEach(function(r){
-  h+='<tr><td><b>'+esc(r.site)+'</b></td>'
-   +'<td>'+esc(r.reqDate)+'</td><td><input class="tin" id="q'+r.row+'" value="'+esc(r.reqBy)+'" placeholder="اسم الطالب"></td><td><select class="tin" id="w'+r.row+'">'+supOpts(r.visitBy)+'</select></td><td>'+esc(r.items)+'</td>'
-   +'<td><span style="display:inline-block;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:bold;color:#fff;white-space:nowrap;background:'+(r.itemsState==='تم الطلب'?'#1fa463':'#d64545')+'">'+(r.itemsState==='تم الطلب'?'تم الطلب':'لم يتم الطلب')+'</span></td>'
+  h+='<tr><td><input class="tin" id="si'+r.row+'" value="'+esc(r.site)+'" style="font-weight:bold"></td>'
+   +'<td><input class="din" type="date" id="rd'+r.row+'" value="'+esc(r.reqDate)+'"></td><td><input class="tin" id="q'+r.row+'" value="'+esc(r.reqBy)+'" placeholder="اسم الطالب"></td><td><select class="tin" id="w'+r.row+'">'+supOpts(r.visitBy)+'</select></td><td><input class="tin" id="it'+r.row+'" value="'+esc(r.items)+'" style="width:170px"></td>'
+   +'<td id="is'+r.row+'">'+isBtn(r.row,r.itemsState)+'</td>'
    +'<td><input class="din" type="date" id="v'+r.row+'" value="'+esc(r.visit)+'"></td>'
    +'<td><input class="din" type="date" id="d'+r.row+'" value="'+esc(r.doneDate)+'"></td>'
    +'<td id="s'+r.row+'">'+stBtn(r.row,'تم',r.status)+stBtn(r.row,'ما تمش',r.status)+stBtn(r.row,'وايتنج',r.status)+'</td>'
    +'<td><button class="sv" id="b'+r.row+'" onclick="saveRow('+r.row+')">حفظ</button><div class="dim" id="m'+r.row+'"></div></td></tr>'});
  h+='</table></div>';
- el('app').innerHTML=h;window.__rows=rows}
+ el('app').innerHTML=h;rows.forEach(function(r){r.itemsState0=r.itemsState});window.__rows=rows}
+function isBtn(row,cur){var ok=cur==='تم الطلب';return '<button class="st '+(ok?'on-tm':'on-mt')+'" onclick="setIs('+row+')">'+(ok?'تم الطلب':'لم يتم الطلب')+'</button>'}
+function setIs(row){var r=(window.__rows||[]).find(function(x){return x.row===row});if(!r)return;r.itemsState=(r.itemsState==='تم الطلب')?'لم يتم الطلب':'تم الطلب';el('is'+row).innerHTML=isBtn(row,r.itemsState)}
 function setSt(row,st){var r=(window.__rows||[]).find(function(x){return x.row===row});if(!r)return;r.status=st;
  el('s'+row).innerHTML=stBtn(row,'تم',st)+stBtn(row,'ما تمش',st)+stBtn(row,'وايتنج',st)}
 function saveRow(row){var r=(window.__rows||[]).find(function(x){return x.row===row});if(!r)return;
  var b=el('b'+row),m=el('m'+row);b.disabled=true;m.textContent='جاري الحفظ...';
- var v=el('v'+row).value,dn=el('d'+row).value,q=el('q'+row).value.trim(),mb=el('w'+row).value;
+ var v=el('v'+row).value,dn=el('d'+row).value,q=el('q'+row).value.trim(),mb=el('w'+row).value,si=el('si'+row).value.trim(),rd=el('rd'+row).value,it=el('it'+row).value.trim();
  var seq=[];
+ if(si!==r.site)seq.push(['site',si]);if(rd!==r.reqDate)seq.push(['reqDate',rd]);if(it!==r.items)seq.push(['items',it]);if(r.itemsState!==r.itemsState0)seq.push(['itemsState',r.itemsState]);
  if(q!==r.reqBy)seq.push(['reqBy',q]);if(mb!==(r.visitBy||window.__defm||''))seq.push(['maintBy',mb]);if(v!==r.visit)seq.push(['visit',v]);if(dn!==r.doneDate)seq.push(['done',dn]);if(r.status!==r.status0)seq.push(['status',r.status]);
  if(!seq.length){b.disabled=false;m.textContent='مفيش تغيير';return}
- var i=0;function next(){if(i>=seq.length){r.visit=v;r.doneDate=dn;r.status0=r.status;r.reqBy=q;r.visitBy=mb;b.disabled=false;m.textContent='اتحفظ ✓';return}
+ var i=0;function next(){if(i>=seq.length){r.visit=v;r.doneDate=dn;r.status0=r.status;r.itemsState0=r.itemsState;r.site=si;r.reqDate=rd;r.items=it;r.reqBy=q;r.visitBy=mb;b.disabled=false;m.textContent='اتحفظ ✓';return}
   var f=seq[i];call('maintUserSet',[row,f[0],f[1]],function(x){if(x.ok){i++;next()}else{b.disabled=false;m.textContent=x.msg||'ما اتحفظش'}},function(e){b.disabled=false;m.textContent='مفيش اتصال'})}
  next()}
 start();
