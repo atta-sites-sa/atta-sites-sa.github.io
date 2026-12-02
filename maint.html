@@ -40,9 +40,15 @@ function pinScreen(m){el('app').innerHTML='<div class="card"><b>اكتب الك�
 function sendPin(){var p=el('pin').value.trim();call('auth',[p],function(r){if(r.ok)start();else el('pm').innerHTML='<div class="msg er">'+esc(r.msg)+'</div>'},function(m){el('pm').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
 function stBtn(row,st,cur){var cls=st==='تم'?'on-tm':(st==='ما تمش'?'on-mt':'on-wt');return '<button class="st'+(cur===st?' '+cls:'')+'" onclick="setSt('+row+',\''+st+'\')">'+st+'</button>'}
 function supOpts(cur){var sel=cur||window.__defm||'';return (window.__sups||[]).map(function(n){return '<option value="'+esc(n)+'"'+(n===sel?' selected':'')+'>'+esc(n)+'</option>'}).join('')}
+function addForm(){return '<div class="card"><b>إضافة طلب صيانة جديد</b><div style="height:8px"></div><input id="asite" placeholder="الموقع *"><div style="height:8px"></div><input id="aitems" placeholder="الأغراض المطلوبة"><div style="height:8px"></div><input id="areq" placeholder="الطلب بواسطة (اختياري)"><div style="height:8px"></div><select id="amnt" class="tin" style="width:100%">'+supOpts(window.__defm)+'</select><div style="height:10px"></div><button class="pri" onclick="addItem()">إضافة الطلب</button><div id="am"></div></div>'}
+function addItem(){var site=el('asite').value.trim(),items=el('aitems').value.trim(),req=el('areq').value.trim(),mb=el('amnt').value;
+ if(!site){el('am').innerHTML='<div class="msg er">اكتب الموقع الأول.</div>';return}
+ el('am').innerHTML='<div class="dim">جاري الإضافة...</div>';
+ call('maintUserAdd',[site,req,mb,items],function(r){if(r.ok){start()}else el('am').innerHTML='<div class="msg er">'+esc(r.msg||'ما اتسجلش')+'</div>'},function(e){el('am').innerHTML='<div class="msg er">'+esc(e)+'</div>'})}
 function draw(rows){
- if(!rows.length){el('app').innerHTML='<div class="card"><div class="msg ok">مفيش طلبات صيانة مسجلة لسه.</div></div>';return}
- var h='<div class="tw"><table><tr><th>الموقع</th><th>تاريخ الطلب</th><th>الطلب بواسطة</th><th>الصيانة بواسطة</th><th>الأغراض المطلوبة</th><th>تاريخ الزيارة</th><th>تاريخ الصيانة</th><th>الموقف العام</th><th></th></tr>';
+ var h=addForm();
+ if(!rows.length){el('app').innerHTML=h+'<div class="card"><div class="msg ok">مفيش طلبات صيانة مسجلة لسه.</div></div>';return}
+ h+='<div class="tw"><table><tr><th>الموقع</th><th>تاريخ الطلب</th><th>الطلب بواسطة</th><th>الصيانة بواسطة</th><th>الأغراض المطلوبة</th><th>تاريخ الزيارة</th><th>تاريخ الصيانة</th><th>الموقف العام</th><th></th></tr>';
  rows.forEach(function(r){
   h+='<tr><td><b>'+esc(r.site)+'</b></td>'
    +'<td>'+esc(r.reqDate)+'</td><td><input class="tin" id="q'+r.row+'" value="'+esc(r.reqBy)+'" placeholder="اسم الطالب"></td><td><select class="tin" id="w'+r.row+'">'+supOpts(r.visitBy)+'</select></td><td>'+esc(r.items)+'</td>'
