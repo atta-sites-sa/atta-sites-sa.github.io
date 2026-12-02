@@ -135,7 +135,7 @@ var MNTSUPS=[['BASSAM','بسام علي صالح المطري'],['SOBHY','احم
 function openMaintPanel(){MNTVIEW=1;el('app').innerHTML='<div class="ld"><div class="sp"></div>جاري التحميل...</div>';
  call('adm_maintReport',[],function(r){drawMaint(r)},function(m){el('app').innerHTML='<button class="btn" onclick="load()">رجوع</button><div class="msg er">'+esc(m)+'</div>'})}
 function drawMaint(r){
- var h='<button class="btn" onclick="load()">رجوع</button><div class="card"><span class="nm">جدول الصيانة</span> <small>— كل الطلبات، وتقدر تضيف بنفسك تحت</small><div style="height:8px"></div>';
+ var h='<button class="btn" onclick="load()">رجوع</button> <button class="btn pri" id="mpdf" onclick="mntPdf()">تصدير PDF</button> <span id="mpdfm" style="font-size:13px"></span><div class="card"><span class="nm">جدول الصيانة</span> <small>— كل الطلبات، وتقدر تضيف بنفسك تحت</small><div style="height:8px"></div>';
  if(!r||!r.found){h+='<div class="msg er">تاب الصيانة مش موجود</div>'}
  else if(!r.rows.length){h+='<small>مفيش طلبات لسه.</small>'}
  else{
@@ -186,6 +186,10 @@ function mntBak(){call('adm_maintDelList',[],function(x){var L=(x&&x.list)||[];i
  c.innerHTML='<span class="nm">المحذوف (قابل للاسترجاع)</span><div style="height:6px"></div>'+L.map(function(g){return '<div style="font-size:13px;border-bottom:1px solid #2d4260;padding:6px 0;display:flex;gap:8px;align-items:center"><span style="flex:1">'+esc(g.when)+' — '+g.n+' طلب: '+esc(g.sites.join('، '))+'</span><button class="btn" style="padding:6px 12px" onclick="mntRestore(\''+esc(g.id)+'\',this)">استرجاع</button></div>'}).join('');
  var a=el('app');a.appendChild(c)},function(e){})}
 function mntRestore(id,b){if(!confirm('استرجاع الطلبات دي؟'))return;b.disabled=true;call('adm_maintRestore',[id],function(x){if(x&&x.ok)openMaintPanel();else{b.disabled=false;alert((x&&x.msg)||'ما اتسترجعش')}},function(e){b.disabled=false;alert(e)})}
+
+function mntPdf(){var b=el('mpdf'),m=el('mpdfm');b.disabled=true;m.textContent='جاري التجهيز...';
+ call('adm_maintPdf',[],function(x){b.disabled=false;if(!x||!x.ok){m.textContent=(x&&x.msg)||'ما اتجهزش';return}
+  try{var bin=atob(x.b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);var bl=new Blob([u],{type:'application/pdf'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=x.name||'report.pdf';document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a)},500);m.textContent='اتحمّل ✓'}catch(e){m.textContent='حصل خطأ في التحميل'}},function(e){b.disabled=false;m.textContent=e})}
 function mntTogOrd(row){var b=el('mo'+row),m=el('mm'+row),cur=b.getAttribute('data-v'),nv=cur==='تم الطلب'?'لم يتم الطلب':'تم الطلب';
  b.disabled=true;m.textContent='...';
  call('adm_maintSet',[row,'itemsState',nv],function(x){b.disabled=false;if(x&&x.ok){b.setAttribute('data-v',nv);b.textContent=nv;b.style.background=nv==='تم الطلب'?'#12874a':'#c0392b';m.textContent='اتحفظ ✓'}else m.textContent=(x&&x.msg)||'ما اتحفظش'},function(e){b.disabled=false;m.textContent=e})}
