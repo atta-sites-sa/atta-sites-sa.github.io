@@ -142,15 +142,16 @@ function drawMaint(r){
   window.__mrows=r.rows;
   var IS='background:#0f1a2b;color:#e6edf7;border:1px solid #3a5273;border-radius:8px;padding:6px;font-size:14px;font-family:inherit;width:100%';
   var TH='background:#1f4e79 !important;color:#fff !important;padding:10px 8px;font-size:14px;border:1px solid #3a5273;white-space:nowrap';
-  h+='<div style="overflow:auto;max-height:75vh;border:1px solid #3a5273;border-radius:12px;background:#0f1f38"><table style="border-collapse:separate;border-spacing:0;width:100%;min-width:1180px;font-size:14px"><tr>';
-  ['الموقع','تاريخ الطلب','الطلب من','الزيارة','موجّه لـ','الأغراض المطلوبة','موقف الأغراض','تاريخ الصيانة','الموقف',''].forEach(function(t){h+='<th style="position:sticky;top:0;z-index:3;'+TH+'">'+t+'</th>'});
+  h+='<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><button class="btn" id="mdbtn" disabled onclick="mntDelSel()" style="background:#7a1f1f;color:#fff">حذف المحدد (0)</button><span id="mdmsg" style="font-size:13px"></span></div><div style="overflow:auto;max-height:75vh;border:1px solid #3a5273;border-radius:12px;background:#0f1f38"><table style="border-collapse:separate;border-spacing:0;width:100%;min-width:1180px;font-size:14px"><tr>';
+  h+='<th style="position:sticky;top:0;right:0;z-index:5;width:38px;min-width:38px;'+TH+'"><input type="checkbox" id="mdall" onclick="mntDelAll(this.checked)" title="تحديد الكل"></th>';
+  ['الموقع','تاريخ الطلب','الطلب من','الزيارة','موجّه لـ','الأغراض المطلوبة','موقف الأغراض','تاريخ الصيانة','الموقف',''].forEach(function(t,ti){h+='<th style="position:sticky;top:0;'+(ti===0?'right:38px;z-index:5;':'z-index:3;')+TH+'">'+t+'</th>'});
   h+='</tr>';
   r.rows.forEach(function(x,ri){var bg=ri%2?'#14294a':'#0f1f38';
    var td='padding:8px;border:1px solid #2d4260;vertical-align:top;background:'+bg+' !important;color:#e6edf7';
    var opts='<option value="">بسام (افتراضي)</option>'+MNTSUPS.map(function(s){return '<option value="'+esc(s[1])+'"'+(s[1]===x.visitBy?' selected':'')+'>'+esc(s[1])+'</option>'}).join('');
    var sts=['تم','ما تمش','وايتنج'].map(function(s){return '<option'+(s===(x.status||'وايتنج')?' selected':'')+'>'+s+'</option>'}).join('');
    var ord=x.itemsState==='تم الطلب';
-   h+='<tr><td style="'+td+';min-width:130px"><input style="'+IS+'" id="ms'+x.row+'" value="'+esc(x.site)+'"></td>'
+   h+='<tr><td style="'+td+';position:sticky;right:0;z-index:2;width:38px;min-width:38px;text-align:center"><input type="checkbox" class="mdc" data-row="'+x.row+'" onclick="mntDelCnt()"></td><td style="'+td+';min-width:130px;position:sticky;right:38px;z-index:2"><input style="'+IS+'" id="ms'+x.row+'" value="'+esc(x.site)+'"></td>'
     +'<td style="'+td+'"><input type="date" style="'+IS+'" id="mr'+x.row+'" value="'+esc(x.reqDate)+'"></td>'
     +'<td style="'+td+'"><input style="'+IS+'" id="mb'+x.row+'" value="'+esc(x.reqBy)+'"></td>'
     +'<td style="'+td+'"><input type="date" style="'+IS+'" id="mv'+x.row+'" value="'+esc(x.visit)+'"></td>'
@@ -171,8 +172,20 @@ function drawMaint(r){
   +'<div style="height:8px"></div><button class="btn pri" onclick="mntAdd()">إضافة الطلب</button><div id="mnam"></div></div>';
  if(r&&r.logs&&r.logs.length){h+='<div class="card"><span class="nm">سجل الصيانة</span><div style="height:6px"></div>';
   r.logs.slice(-15).reverse().forEach(function(g){h+='<div style="font-size:13px;border-bottom:1px solid #2d4260;padding:4px 0">'+esc(g.when)+' — '+esc(g.text)+'</div>'});h+='</div>'}
- el('app').innerHTML=h}
+ el('app').innerHTML=h;mntBak()}
 
+
+function mntDelAll(v){document.querySelectorAll('.mdc').forEach(function(c){c.checked=v});mntDelCnt()}
+function mntDelCnt(){var n=document.querySelectorAll('.mdc:checked').length,b=el('mdbtn');if(b){b.disabled=!n;b.textContent='حذف المحدد ('+n+')'}}
+function mntDelSel(){var rs=window.__mrows||[],sel=[];document.querySelectorAll('.mdc:checked').forEach(function(c){var r=rs.find(function(x){return x.row===+c.getAttribute('data-row')});if(r)sel.push({row:r.row,site:r.site})});
+ if(!sel.length)return;if(sel.length>30){el('mdmsg').textContent='الحد 30 صف في المرة';return}
+ if(!confirm('هتحذف '+sel.length+' طلب صيانة؟ بيتحفظوا في «المحذوف» وتقدر ترجّعهم.'))return;
+ var b=el('mdbtn');b.disabled=true;el('mdmsg').textContent='جاري الحذف...';
+ call('adm_maintDelete',[JSON.stringify(sel)],function(x){if(x&&x.ok)openMaintPanel();else{b.disabled=false;el('mdmsg').textContent=(x&&x.msg)||'ما اتحذفش'}},function(e){b.disabled=false;el('mdmsg').textContent=e})}
+function mntBak(){call('adm_maintDelList',[],function(x){var L=(x&&x.list)||[];if(!L.length)return;var c=document.createElement('div');c.className='card';c.id='mdbak';
+ c.innerHTML='<span class="nm">المحذوف (قابل للاسترجاع)</span><div style="height:6px"></div>'+L.map(function(g){return '<div style="font-size:13px;border-bottom:1px solid #2d4260;padding:6px 0;display:flex;gap:8px;align-items:center"><span style="flex:1">'+esc(g.when)+' — '+g.n+' طلب: '+esc(g.sites.join('، '))+'</span><button class="btn" style="padding:6px 12px" onclick="mntRestore(\''+esc(g.id)+'\',this)">استرجاع</button></div>'}).join('');
+ var a=el('app');a.appendChild(c)},function(e){})}
+function mntRestore(id,b){if(!confirm('استرجاع الطلبات دي؟'))return;b.disabled=true;call('adm_maintRestore',[id],function(x){if(x&&x.ok)openMaintPanel();else{b.disabled=false;alert((x&&x.msg)||'ما اتسترجعش')}},function(e){b.disabled=false;alert(e)})}
 function mntTogOrd(row){var b=el('mo'+row),m=el('mm'+row),cur=b.getAttribute('data-v'),nv=cur==='تم الطلب'?'لم يتم الطلب':'تم الطلب';
  b.disabled=true;m.textContent='...';
  call('adm_maintSet',[row,'itemsState',nv],function(x){b.disabled=false;if(x&&x.ok){b.setAttribute('data-v',nv);b.textContent=nv;b.style.background=nv==='تم الطلب'?'#12874a':'#c0392b';m.textContent='اتحفظ ✓'}else m.textContent=(x&&x.msg)||'ما اتحفظش'},function(e){b.disabled=false;m.textContent=e})}
