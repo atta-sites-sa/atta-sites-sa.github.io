@@ -29,8 +29,8 @@ textarea,input{background:#0f1a2b!important;color:#e6edf7!important;border-color
 <div class="hd" id="hd">Site Management<small id="sub"></small></div><div class="w" id="app">جاري التحميل...</div>
 <script>
 var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec",T=(new URLSearchParams(location.search).get("t")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,40),SUP='',OPS=[],CUR=null,DEV=dev();
-var PAGEVER=35,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';
-function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?t='+T+'&v='+ver);return true}return false}
+var GEN=/[?&]g=1(&|$)/.test(location.search);var GK='n';var PAGEVER=35,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';
+function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?t='+T+'&v='+ver+(GEN?'&g=1':''));return true}return false}
 function rnd(){var a='abcdefghijklmnopqrstuvwxyz0123456789',s='';for(var i=0;i<20;i++)s+=a.charAt(Math.floor(Math.random()*a.length));return s}
 function dev(){try{var d=localStorage.getItem('dv');if(!d){d=rnd();localStorage.setItem('dv',d)}return d}catch(e){return window.__d||(window.__d=rnd())}}
 function el(i){return document.getElementById(i)}
@@ -54,9 +54,9 @@ function start(){if(!T){el('app').innerHTML='<div class="msg er">الرابط ن
   SHOWN=true;home()},SHOWN?function(){}:undefined)}
 function pinScreen(m){el('sub').textContent='';el('app').innerHTML='<div class="card"><b>اكتب الكود اللي اتبعتلك</b><div style="height:8px"></div><input id="pin" type="tel" inputmode="numeric" maxlength="10" placeholder="الكود"><div style="height:10px"></div><button class="btn pri" onclick="sendPin()">دخول</button><div id="pm">'+(m?'<div class="msg er">'+esc(m)+'</div>':'')+'</div></div>'}
 function sendPin(){var p=el('pin').value.trim();run('auth',[p],function(r){if(r.ok)start();else el('pm').innerHTML='<div class="msg er">'+esc(r.msg)+'</div>'})}
-function home(){CUR=null;el('sub').innerHTML='<b style="font-size:20px;color:#fff">'+esc(SUP)+'</b><br>اختار العملية';
+function home(){CUR=null;GK='n';el('sub').innerHTML='<b style="font-size:20px;color:#fff">'+esc(SUP)+'</b><br>اختار العملية';
  var h=ATT?'<button class="btn pri" onclick="attGo()">الحضور</button>':'';h+='<button class="btn"'+(MN>0?' style="background:#e0a02e!important;border-color:#e0a02e!important;color:#1a1206!important;font-weight:bold"':'')+' onclick="maintOpen()">الصيانة'+(MN>0?' ('+MN+')':'')+'</button>';OPS.forEach(function(n,i){h+='<button class="btn" onclick="openOp('+i+')">'+esc(n)+'</button>'});
- h+='<div class="card"><b>طلبات / ملاحظات عامة</b><div style="height:8px"></div><textarea id="gn" placeholder="اكتب اللي محتاجه (طلب واحد في كل رسالة)"></textarea><div style="height:8px"></div><button class="btn pri" onclick="sendNote(-1)">ابعت</button><div id="gm"></div></div>';
+ h+='<div class="card"><b>طلبات / ملاحظات عامة</b><div style="height:8px"></div><textarea id="gn" placeholder="اكتب اللي محتاجه (طلب واحد في كل رسالة)"></textarea><div style="height:8px"></div>'+(GEN?'<div id="gkd" style="display:flex;gap:8px;margin-bottom:8px"><button class="btn kb on" id="gkn" style="flex:1;text-align:center;margin:0;border-color:#ff8f1f" onclick="gPick(\'n\')">📝 ملاحظة عامة</button><button class="btn kb" id="gkr" style="flex:1;text-align:center;margin:0" onclick="gPick(\'r\')">📦 طلب عام</button></div><div class="sub" id="gkh" style="font-size:12px;color:#667;margin-bottom:8px">ملاحظة: تتسجل للمتابعة فقط</div>':'')+'<button class="btn pri" onclick="sendNote(-1)">ابعت</button><div id="gm"></div></div>';
  el('app').innerHTML=h;if(NT){el('gm').insertAdjacentHTML('afterend','<div id="gl"></div>');notesLoad(-1)}}
 var HS=0,LAST=Date.now();
 function goBack(){if(NT&&HS){history.back()}else home()}
@@ -89,7 +89,9 @@ function tick(ri,si){var r=OP.rows[ri],v=!r.cells[si];if(!v&&!confirm('تلغي 
  var bt=el('c'+ri+'_'+si);function paint(x){r.cells[si]=x;bt.className='cell'+(x?' g':'');bt.textContent=x?'✓':'';bt.style.opacity=1}
  paint(v);bt.style.opacity=.55;var cnt=(window.PEND=(window.PEND||0)+1);
  run('setTick2',[r.row,OP.ci,OP.cols[si],r.code,v],function(x){window.PEND--;if(x.ok){bt.style.opacity=1;if(NT)cset('op:'+OP.name,OP)}else{paint(!v);alert(x.msg||'ما اتحفظش')}},function(e){window.PEND--;paint(!v);alert('ما اتحفظش: '+(e.message||e))})}
-function sendNote(i){if(NT){noteSend(i);return}var box=el(i<0?'gn':'on'),m=el(i<0?'gm':'nm'),t=box.value.trim();if(!t){m.innerHTML='<div class="msg er">اكتب الأول</div>';return}
+function gPick(k){GK=k;el('gkn').className='btn kb'+(k==='n'?' on':'');el('gkr').className='btn kb'+(k==='r'?' on':'');el('gkn').style.borderColor=k==='n'?'#ff8f1f':'';el('gkr').style.borderColor=k==='r'?'#ff8f1f':'';el('gkh').textContent=k==='n'?'ملاحظة: تتسجل للمتابعة فقط':'طلب: يوصل لإدارة المشاريع كطلب يحتاج تنفيذ'}
+function genNote(){var box=el('gn'),m=el('gm'),t=box.value.trim();if(!t){m.innerHTML='<div class="msg er">اكتب الأول</div>';return}m.innerHTML='جاري الإرسال...';run('noteGen',[t],function(x){if(x.ok){box.value='';m.innerHTML='<div class="msg ok">اتبعت كملاحظة</div>'}else m.innerHTML='<div class="msg er">'+esc(x.msg||'ما اتبعتش')+'</div>'},function(e){m.innerHTML='<div class="msg er">ما اتبعتش: '+esc(e.message||e)+'</div>'})}
+function sendNote(i){if(GEN&&i<0&&GK==='n'){genNote();return}if(NT){noteSend(i);return}var box=el(i<0?'gn':'on'),m=el(i<0?'gm':'nm'),t=box.value.trim();if(!t){m.innerHTML='<div class="msg er">اكتب الأول</div>';return}
  m.innerHTML='جاري الإرسال...';run('addNote',[i<0?'':OPS[i],t],function(x){if(x.ok){box.value='';m.innerHTML='<div class="msg ok">اتبعت</div>'}else m.innerHTML='<div class="msg er">'+esc(x.msg||'ما اتبعتش')+'</div>'},function(e){m.innerHTML='<div class="msg er">ما اتبعتش: '+esc(e.message||e)+'</div>'})}
 var MNT=null;
 function maintOpen(){pushH();el('app').innerHTML='جاري التحميل...';run('maintList',[],function(d){MNT=d;maintDraw()},function(e){el('app').innerHTML='<span class="bk" onclick="goBack()">رجوع</span><div class="msg er">'+esc(e.message||e)+'</div>'})}
