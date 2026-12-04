@@ -60,6 +60,7 @@ td.ra{color:#ff9a9a;background:rgba(192,57,43,.32)!important;font-weight:700}
 <script>
 var EXEC="https://script.google.com/macros/s/AKfycbwt383jLPGPTboU3_iN4TqSRFcWpQ-8YGeIL6zPva1okMHmm3I4HgwRPJd2dk_mXK4o/exec";
 var BASE="https://atta-sites-sa.github.io/";
+var EXEC2="https://script.google.com/macros/s/AKfycbylTWqwwr4KQiPgGK0_Fvdcsgg7fWYAKppzfUFyKEUq90s_XY7JFMX6QlZ2Obm0GsC0/exec";
 var K=(new URLSearchParams(location.search).get("k")||"").replace(/[^A-Za-z0-9]/g,"");
 var MNTVIEW=0;var PAGEVER=39,VP=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'0';function verChk(ver){ver=+ver||0;if(ver>PAGEVER&&ver>+VP){location.replace(location.pathname+'?k='+K+'&v='+ver);return true}return false}
 var DATA=[],FRESH={},S=(function(){try{return sessionStorage.getItem('as')||''}catch(e){return ''}})();
@@ -89,7 +90,7 @@ function draw(){if(MNTVIEW)return;var h='<div class="msg ok" style="background:#
   h+='<button class="btn" onclick="act('+i+',\'adm_new\')">'+(t?'رابط جديد وكود جديد':'اعمل رابط وكود')+'</button>';
   if(t)h+='<button class="btn" onclick="act('+i+',\'adm_reset\')">إعادة ربط (كود جديد على نفس الرابط)</button><button class="btn" onclick="pz('+i+','+(x.paused?'false':'true')+')">'+(x.paused?'▶ تشغيل تاني':'⏸ إيقاف مؤقت')+'</button><button class="btn red" onclick="act('+i+',\'adm_retire\')">إلغاء الرابط</button>';
   h+='</div><div id="m'+i+'"></div></div>'});
- h+=attCardsHtml()+mntCardHtml();
+ h+=svaCardHtml()+attCardsHtml()+mntCardHtml();
  h+='<button class="btn" onclick="setS(\'\');loginScreen(\'\')">خروج</button>';
  el('app').innerHTML=h}
 function act(i,fn){var x=DATA[i],q={adm_new:'هيتعمل رابط جديد وأي رابط قديم لـ '+x.sup+' هيتوقف. تكمل؟',adm_reset:'هيتفك ربط الجهاز ويتعمل كود جديد لـ '+x.sup+' (الرابط نفسه). تكمل؟',adm_retire:'الرابط بتاع '+x.sup+' هيتلغي ومش هيفتح. تكمل؟'}[fn];
@@ -104,9 +105,38 @@ function fb(s,d){var a=document.createElement('textarea');a.value=s;document.bod
 // ====== كروت الوصول بس: المشرفون + الصيانة + الحضور — إعادة بناء 1/12/2026 ======
 // الحضور والتقارير اتنقلوا للتطبيق الأصلي (Resources). هنا كروت الوصول فقط.
 var MNT=null,MNTPIN='',ATTSLOTS=null,ATTNEWPIN={};
-function load(){MNTVIEW=0;if(!DATA.length)ov(1);call('adm_list',[],function(r){DATA=r;if(!window.__sl){window.__sl=1;loadSlots()}loadMnt()},function(m){ov(0);if(m=='LOGIN'){loginScreen('')}else el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function load(){MNTVIEW=0;if(!DATA.length)ov(1);call('adm_list',[],function(r){DATA=r;if(!window.__sl){window.__sl=1;loadSlots()}loadMnt();loadSva()},function(m){ov(0);if(m=='LOGIN'){loginScreen('')}else el('app').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
 function loadMnt(){call('adm_maintUserGet',[],function(r){if(verChk(r.ver))return;MNT=r;ov(0);draw()},function(m){MNT=null;ov(0);draw()})}
 function loadSlots(){call('adm_attSupList',[],function(r){ATTSLOTS=(r&&r.slots)||[];ov(0);draw()},function(m){window.__sl=0;ov(0);draw()})}
+// ====== كارت السيرفي  ======
+var SVA=null,SVAPIN='';
+function callS(fn,args,ok,bad){fetch(EXEC2+'?api='+fn+'&k='+encodeURIComponent(K)+'&s='+encodeURIComponent(S)+'&a='+encodeURIComponent(JSON.stringify(args||[])),{credentials:'omit'}).then(function(r){return r.json()}).then(function(j){if(j.err)bad(j.err);else ok(j.r)}).catch(function(){bad('مفيش اتصال، جرب تاني')})}
+function loadSva(){callS('adm_svaTok',[],function(r){SVA=r;draw()},function(m){SVA={err:m};draw()})}
+function svaLink(){return SVA&&SVA.url?SVA.url:''}
+function svaCardHtml(){
+ var h='<div class="card"><span class="nm">سيرفي (جندي)</span> <small>— حساب السيرفي: يفتح أي عملية ويسجل تواريخ الرفع والملاحظات</small><div style="height:8px"></div>';
+ if(!SVA){return h+'<small>جاري التحميل...</small></div>'}
+ if(SVA.err){return h+'<div class="msg er">'+esc(SVA.err)+'</div></div>'}
+ if(SVA.status=='none'){h+='<small>مفيش كود لسه.</small><div style="height:6px"></div><button class="btn pri" onclick="svaAct(\'adm_svaNew\',\'هيتعمل رابط وكود للسيرفي. تكمل؟\')">اعمل رابط وكود</button>'}
+ else{
+  var pin=SVAPIN||SVA.pin||'';
+  h+=(SVA.paused?'<span class="st s-paused">⏸ متوقف مؤقتًا</span>':'<span class="st s-'+(SVA.status=='bound'?'bound':'unbound')+'">'+(SVA.status=='bound'?'مربوط بجهاز':'لسه ما اتفتحش')+'</span>');
+  if(SVA.last)h+=' <small>آخر نشاط: '+ago(SVA.last)+'</small>';
+  if(SVA.status=='bound'&&SVA.bound)h+='<div><small>اتربط: '+when(SVA.bound)+'</small></div>';if(SVA.bl)h+='<div class="msg er" style="margin:4px 0">⚠ محاولات مرفوضة من جهاز تاني: <b>'+SVA.bl+'</b> (آخرها '+when(SVA.blt)+')</div>';if(SVA.fails&&SVA.status!='bound')h+='<div><small>كود غلط: '+SVA.fails+' من 5</small></div>';
+  h+='<div class="box" id="svl">'+esc(svaLink())+'</div>'+(pin?'<div>الكود: <b style="font-size:20px;letter-spacing:2px">'+esc(pin)+'</b></div>':'');
+  h+='<div><button class="btn pri" onclick="svaCp()">نسخ الرسالة (رابط + كود)</button>'
+   +'<button class="btn" onclick="svaAct(\'adm_svaNew\',\'هيتعمل رابط جديد وكود جديد وأي رابط قديم للسيرفي هيتوقف. تكمل؟\')">رابط جديد وكود جديد</button>'
+   +'<button class="btn" onclick="svaPz('+(SVA.paused?'false':'true')+')">'+(SVA.paused?'▶ تشغيل تاني':'⏸ إيقاف مؤقت')+'</button>'
+   +'<button class="btn red" onclick="svaAct(\'adm_svaStop\',\'كود السيرفي هيتلغي ومش هيفتح. تكمل؟\')">إلغاء الكود</button></div>';
+ }
+ return h+'<div id="msva"></div></div>'}
+function svaAct(fn,q){if(!confirm(q))return;el('msva').innerHTML='جاري التنفيذ...';
+ callS(fn,[],function(r){SVAPIN=(r&&r.pin)||'';SVA=r;draw()},function(m){el('msva').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function svaPz(on){if(!confirm(on?'رابط السيرفي هيتوقف مؤقتًا. تكمل؟':'رابط السيرفي هيشتغل تاني. تكمل؟'))return;el('msva').innerHTML='جاري التنفيذ...';
+ callS('adm_svaPause',[on],function(r){SVA=r;draw()},function(m){el('msva').innerHTML='<div class="msg er">'+esc(m)+'</div>'})}
+function svaCp(){var pin=SVAPIN||(SVA&&SVA.pin)||'';var s='رابط السيرفي: '+svaLink()+(pin?'\nالكود: '+pin:'');
+ function done(){el('msva').innerHTML='<div class="msg ok">اتنسخ</div>'}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(done,function(){fb(s,done)})}else fb(s,done)}
 function mntCardHtml(){
  var h='<div class="card"><span class="nm">الصيانة</span> <small>— يوزر جدول الصيانة بس: يشوف طلبات الصيانة ويعبّي التواريخ والموقف، من غير تقارير ولا مواقع ولا مستخلصات</small><div style="height:8px"></div>';h+='<button class="btn pri" onclick="openMaintPanel()">📋 جدول الصيانة وطلب جديد</button><div style="height:6px"></div>';
  if(!MNT||!MNT.exists){h+='<small>مفيش رابط لسه.</small><div style="height:6px"></div><button class="btn pri" onclick="mntNew()">اعمل رابط وكود</button>'}
@@ -237,3 +267,4 @@ function attSupPause(t,on){call('adm_attSupPause',[t,on],function(r){if(r&&r.ok)
 
 if(!K)ov(0),el('app').innerHTML='<div class="msg er">الرابط ناقص.</div>';else{load();setInterval(function(){if(!document.hidden&&S&&!MNTVIEW)load()},30000)}
 </script></body></html>
+
