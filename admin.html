@@ -278,9 +278,7 @@ function attNouControls_(s){
 function attNouChange_(btn){
  var action=btn.dataset.action,t=btn.dataset.key;
  if(!/^(Prepare|Verify|Activate|Restore)$/.test(action))return;
- if(action==='Activate'&&!confirm('يتوقف اللينك السابق بعد تفعيل الجديد. تكمل؟'))return;
- if(action==='Restore'&&!confirm('ترجع اللينك السابق وتوقف الرابط البديل؟'))return;
- btn.disabled=true;
+ if(/^(Activate|Restore)$/.test(action)&&!btn.dataset.ok){var label=btn.textContent,b=document.createElement('button');btn.dataset.ok='1';btn.textContent=action==='Activate'?'تأكيد تبديل رابط نوشاد':'تأكيد إعادة الرابط السابق';b.type='button';b.className='btn';b.textContent='إلغاء';b.onclick=function(){delete btn.dataset.ok;btn.textContent=label;b.remove();};btn.after(b);return;}  btn.disabled=true;
  call('adm_nou'+action,[t],function(r){if(!r||!r.ok){btn.disabled=false;alert('افتح رابط التحقق واقرأ كشف الحضور الأول.');return}
    if(action==='Activate'||action==='Restore')delete ATTNEWPIN[t];if(r.pending)alert('اللينك القديم متوقف. إكمال التفعيل بعد '+Math.ceil(r.remainingMs/1000)+' ثانية.');loadSlots();},function(m){btn.disabled=false;alert(m)});
 }
